@@ -1,0 +1,106 @@
+@layer components {
+  .banner {
+    position: relative;
+    display: grid;
+    place-items: center;
+    /* Fixed height: a status change never moves the grid. */
+    block-size: 4rem;
+    padding: var(--space-1) var(--space-3);
+    border: 2px dashed var(--border-soft);
+    border-radius: var(--radius);
+    color: var(--text-muted);
+    text-align: center;
+    contain: layout style;
+
+    &[data-status="idle"] {
+      border-color: transparent;
+    }
+
+    &:is([data-status="line"], [data-status="full"]) {
+      border-style: solid;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -3px;
+        border-radius: inherit;
+        box-shadow: 0 0 1.1rem 0.2rem var(--gold);
+        opacity: 0.35;
+        pointer-events: none;
+        animation: banner-glow 1.4s var(--ease-state) infinite alternate;
+      }
+    }
+
+    &[data-status="line"] {
+      border-color: var(--deep-red);
+      background: var(--gold);
+      color: var(--deep-red);
+    }
+
+    &[data-status="full"] {
+      border-color: var(--gold);
+      background:
+        repeating-linear-gradient(135deg, transparent 0 0.9rem, oklch(1 0 0 / 0.06) 0.9rem 1.8rem),
+        var(--deep-red);
+      color: var(--cream);
+      box-shadow: inset 0 0 0 2px var(--gold);
+    }
+  }
+
+  .text {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    font-size: var(--step--1);
+    font-weight: 500;
+    line-height: 1.2;
+    text-wrap: balance;
+    animation: banner-in 280ms var(--ease-enter) both;
+
+    .banner:is([data-status="line"], [data-status="full"]) & {
+      font-size: clamp(1.1875rem, 0.95rem + 1.2vw, 1.4rem);
+      font-weight: 700;
+      animation-timing-function: var(--ease-spring);
+    }
+  }
+
+  .star {
+    flex: none;
+    color: var(--deep-red);
+    font-size: 1.1em;
+
+    .banner[data-status="full"] & {
+      color: var(--gold);
+    }
+  }
+
+  @keyframes banner-in {
+    from {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes banner-glow {
+    from {
+      opacity: 0.25;
+    }
+
+    to {
+      opacity: 0.8;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .text,
+    .banner[data-status]::after {
+      animation: none;
+    }
+  }
+}

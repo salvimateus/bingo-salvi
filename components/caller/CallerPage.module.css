@@ -1,0 +1,126 @@
+@layer components {
+  .main {
+    --header-room: 6.5rem;
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .header {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .titleRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .title {
+    font-size: var(--step-3);
+    line-height: 1.05;
+  }
+
+  .sound {
+    flex: none;
+    white-space: nowrap;
+
+    &[aria-pressed="true"] {
+      --btn-border: var(--gold-text);
+      --btn-bg: color-mix(in oklch, var(--gold) 22%, transparent);
+    }
+  }
+
+  /* The header and the stage share the top half of the screen. */
+  .stage {
+    --stage-block: clamp(15rem, 50svh - var(--header-room), 32rem);
+
+    inline-size: min(100%, calc(var(--stage-block) * 400 / 430));
+    margin-inline: auto;
+  }
+
+  .stagePlaceholder {
+    inline-size: 100%;
+    aspect-ratio: 400 / 430;
+    border-radius: var(--radius-lg);
+    background: var(--stage-bg);
+  }
+
+  .controls {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .release {
+    flex: 1 1 12rem;
+    min-block-size: 3.5rem;
+    font-size: var(--step-1);
+
+    &[data-ready]::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: inherit;
+      box-shadow: 0 0 0 3px var(--gold);
+      opacity: 0;
+      pointer-events: none;
+      animation: release-pulse 1.3s var(--ease-state) infinite;
+    }
+  }
+
+  .auto {
+    flex: none;
+  }
+
+  .hint {
+    min-block-size: 1.4em;
+    color: var(--text-muted);
+    font-size: var(--step--1);
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  .secondary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+
+    & > :global(.btn) {
+      flex: 1 1 auto;
+      white-space: nowrap;
+    }
+  }
+
+  .notice {
+    padding: var(--space-2) var(--space-3);
+    border-inline-start: 3px solid var(--text-accent);
+    border-radius: var(--radius-sm);
+    background: color-mix(in oklch, var(--text-accent) 8%, transparent);
+    color: var(--text);
+    font-size: var(--step--1);
+    line-height: 1.35;
+  }
+
+  @keyframes release-pulse {
+    0% {
+      opacity: 0.9;
+      transform: scale(1);
+    }
+
+    100% {
+      opacity: 0;
+      transform: scale(1.08, 1.25);
+    }
+  }
+}

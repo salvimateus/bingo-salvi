@@ -1,0 +1,18 @@
+@layer components {
+  .main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .header {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+  }
+
+  .title {
+    text-align: center;
+    line-height: 1.05;
+  }
+}

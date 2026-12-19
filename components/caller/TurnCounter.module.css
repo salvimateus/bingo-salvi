@@ -1,0 +1,54 @@
+@layer components {
+  .counter {
+    --turn-progress: 0;
+    position: absolute;
+    inset-block-start: 2cqi;
+    inset-inline-start: 2cqi;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.25em 0.7em 0.25em 0.3em;
+    border-radius: 999px;
+    background: color-mix(in oklch, var(--night) 82%, transparent);
+    color: var(--cream);
+    font-family: var(--font-ui), system-ui, sans-serif;
+    font-size: clamp(0.75rem, 3.4cqi, 1rem);
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .ring {
+    inline-size: 1.6em;
+    block-size: 1.6em;
+    flex: none;
+    transform: rotate(-90deg);
+  }
+
+  .track,
+  .progress {
+    fill: none;
+    stroke-width: 4;
+  }
+
+  .track {
+    stroke: color-mix(in oklch, var(--cream) 22%, transparent);
+  }
+
+  .progress {
+    stroke: var(--gold);
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - var(--turn-progress));
+  }
+
+  .label {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .counter[data-ready] {
+    color: var(--gold);
+  }
+}

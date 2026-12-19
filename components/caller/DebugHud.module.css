@@ -1,0 +1,16 @@
+@layer components {
+  .hud {
+    position: fixed;
+    inset-block-start: max(0.25rem, env(safe-area-inset-top));
+    inset-inline-start: max(0.25rem, env(safe-area-inset-left));
+    z-index: 60;
+    display: flex;
+    gap: var(--space-2);
+    padding: 0.125rem var(--space-2);
+    border-radius: var(--radius-sm);
+    background: oklch(0 0 0 / 0.78);
+    color: oklch(1 0 0);
+    font: 600 0.75rem/1.4 ui-monospace, monospace;
+    pointer-events: none;
+  }
+}
