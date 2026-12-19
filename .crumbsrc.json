@@ -1,0 +1,55 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/crumbs.rag@0.4/schemas/crumbsrc.schema.json",
+  "version": 1,
+  "crumbs": "^0.4.31",
+  "summary": "Christmas bingo web app: Next.js App Router static export (Vercel), matter.js bingo cage physics, localStorage state; routes / (player card) and /sortear (caller).",
+  "profile": "code",
+  "sharing": {
+    "mode": "git"
+  },
+  "embedding": {
+    "provider": "voyage"
+  },
+  "enrichment": {
+    "summaries": true
+  },
+  "graph": {
+    "trace": {
+      "curation": {
+        "enabled": true
+      }
+    }
+  },
+  "include": [
+    "**/*"
+  ],
+  "exclude": [
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/.git/**",
+    "**/*.min.js",
+    "**/*.min.css",
+    "**/*.map",
+    "**/*.lock",
+    "**/package-lock.json",
+    "**/pnpm-lock.yaml",
+    "**/*.{png,jpg,jpeg,gif,webp,avif,ico,pdf,zip,gz,tar,woff,woff2,ttf,eot,otf,mp3,mp4,mov,webm,wasm}",
+    "**/dist/**",
+    "**/build/**",
+    "**/.next/**",
+    "**/.vercel/**",
+    "**/coverage/**",
+    ".claude/**",
+    "**/out/**"
+  ],
+  "retrieval": {
+    "llmSplit": {
+      "enabled": true
+    }
+  },
+  "guidance": {
+    "llmSelect": {
+      "enabled": true
+    }
+  }
+}

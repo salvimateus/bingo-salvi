@@ -1,0 +1,3 @@
+# crumbs:start
+.crumbs/shared/*.ndjson merge=union -diff
+# crumbs:end

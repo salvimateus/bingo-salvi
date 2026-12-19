@@ -1,0 +1,32 @@
+# crumbs:start
+.crumbs/*
+!.crumbs/shared/
+# crumbs:end
+
+# dependencies
+/node_modules
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+
+# env files
+.env*
+
+# vercel
+.vercel
+
+# debug
+npm-debug.log*
+pnpm-debug.log*
+
+# misc
+.DS_Store
+
+# claude code
+.claude/settings.local.json

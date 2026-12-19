@@ -1,0 +1,2 @@
+# Written by crumbs at each index run. Do not edit.
+*.ndjson merge=union -diff

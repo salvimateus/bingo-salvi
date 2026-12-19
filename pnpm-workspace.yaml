@@ -1,0 +1,5 @@
+minimumReleaseAge: 20160
+minimumReleaseAgeExclude:
+  - next@16.5.2
+  - '@next/env@16.5.2'
+  - '@next/swc-*'

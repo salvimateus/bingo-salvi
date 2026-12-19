@@ -1,0 +1,8 @@
+.crumbs/
+.crumbs-memory/
+docs/agent-memory/
+.claude/worktrees/
+node_modules/
+.next/
+out/
+coverage/
