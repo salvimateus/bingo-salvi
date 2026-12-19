@@ -42,6 +42,12 @@
     margin-inline: auto;
   }
 
+  @media (max-height: 700px) {
+    .stage {
+      --stage-block: clamp(13rem, 50svh - var(--header-room), 32rem);
+    }
+  }
+
   .stagePlaceholder {
     inline-size: 100%;
     aspect-ratio: 400 / 430;
@@ -63,7 +69,7 @@
   }
 
   .release {
-    flex: 1 1 12rem;
+    flex: 1 1 9rem;
     min-block-size: 3.5rem;
     font-size: var(--step-1);
 

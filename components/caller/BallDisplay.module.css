@@ -92,4 +92,25 @@
     font-weight: 500;
     line-height: 1.3;
   }
+
+  /* Short screens: the stage, the display and the main actions fit with no scroll. */
+  @media (max-height: 700px) {
+    .display {
+      gap: var(--space-3);
+      block-size: 4.5rem;
+      padding-block: var(--space-1);
+    }
+
+    .slot {
+      inline-size: 4rem;
+    }
+
+    .caption {
+      font-size: 2rem;
+    }
+
+    .emptyText {
+      font-size: var(--step--1);
+    }
+  }
 }
