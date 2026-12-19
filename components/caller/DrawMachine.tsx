@@ -71,23 +71,18 @@ interface Vec {
 
 interface Aim {
   /** |pull| / maxPull, 0..1. */
-  len: number;
   strength: number;
   dir: 1 | -1;
 }
 
 /** Slingshot drawing in world units (the SVG viewBox is the world box). */
 const SLING = {
-  /** The fork sits on the right side of the cage, fixed in the world. */
-  anchorFactor: 0.8,
   postGap: 26,
   postRadius: 5,
   knobRadius: 13,
   aimScale: 1.15,
-  /** Strength share of a straight radial pull; a fully tangential pull gets 1. */
-  radialShare: 0.35,
-  /** Below this |sin θ| the pull is almost radial and the direction keeps its last value. */
-  minTangentSin: 0.15,
+  /** A pull with |dx| below this share of |pull| is almost vertical: the direction keeps its last value. */
+  minSideShare: 0.25,
   arrowRadiusFactor: 0.62,
   arrowMinSweep: 0.35 * Math.PI,
   arrowMaxSweep: 1.5 * Math.PI,
@@ -107,13 +102,9 @@ const STEP_MS = 1000 / TUNE.physics.stepHz;
 const RATCHET_STEP = TAU / 8;
 const { cx: CX, cy: CY, radius: CAGE_R } = TUNE.cage;
 const { width: WORLD_W, height: WORLD_H } = TUNE.world;
-const AX = CX + SLING.anchorFactor * CAGE_R;
+/** The slingshot fork sits on the cage hub, fixed in the world. */
+const AX = CX;
 const AY = CY;
-/** Radial unit vector at the anchor (from the cage center). */
-const RAD_LEN = Math.hypot(AX - CX, AY - CY);
-const RAD: Vec = { x: (AX - CX) / RAD_LEN, y: (AY - CY) / RAD_LEN };
-/** The pull direction that launches clockwise: F = -pull, torque = r × F > 0. */
-const CW_PULL: Vec = { x: RAD.y, y: -RAD.x };
 const ARROW_R = CAGE_R * SLING.arrowRadiusFactor;
 /** The pulled knob stays this far (CSS px) from the viewport edges. */
 const VIEWPORT_MARGIN = 8;
@@ -144,18 +135,13 @@ function arrowPath(strength: number, dir: 1 | -1): string {
   return `M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${ARROW_R} ${ARROW_R} 0 ${large} ${flag} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
 }
 
-/** Where a stone thrown from the anchor along `u` (unit, world) meets the inner side of the ring. */
-function ringHit(u: Vec): Vec {
-  const dx = AX - CX;
-  const dy = AY - CY;
-  const b = dx * u.x + dy * u.y;
-  const t = -b + Math.sqrt(Math.max(0, b * b - (dx * dx + dy * dy - CAGE_R * CAGE_R)));
-  return { x: AX + u.x * t, y: AY + u.y * t };
-}
+/** Where a stone thrown from the hub along `u` (unit, world) meets the inner side of the ring. */
+const ringHit = (u: Vec): Vec => ({ x: AX + u.x * CAGE_R, y: AY + u.y * CAGE_R });
 
 export function DrawMachine(props: DrawMachineProps) {
   const { available, disabled, soundEnabled, controllerRef } = props;
   const propsRef = useRef(props);
+  const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLCanvasElement>(null);
   const frontRef = useRef<HTMLCanvasElement>(null);
@@ -181,13 +167,14 @@ export function DrawMachine(props: DrawMachineProps) {
   );
 
   useEffect(() => {
+    const root = rootRef.current;
     const stage = stageRef.current;
     const back = backRef.current;
     const front = frontRef.current;
     const svg = slingRef.current;
     const knob = knobRef.current;
     const timerEl = timerRef.current;
-    if (!stage || !back || !front || !svg || !knob || !timerEl) return;
+    if (!root || !stage || !back || !front || !svg || !knob || !timerEl) return;
     const part = <T extends SVGElement>(name: string) => svg.querySelector<T>(`[data-part="${name}"]`);
     const bandA = part<SVGLineElement>('band-a');
     const bandB = part<SVGLineElement>('band-b');
@@ -262,15 +249,18 @@ export function DrawMachine(props: DrawMachineProps) {
       return { x: kx - stageRect.left - a.x, y: ky - stageRect.top - a.y };
     };
 
-    /** The stone flies opposite to the pull; the spin follows the torque of that throw at the anchor. */
+    /**
+     * The stone flies opposite to the pull. Pulling left throws it right, into the upper ring: clockwise.
+     * Pulling right turns the cage counterclockwise; an almost vertical pull keeps the last direction.
+     */
     const aimOf = (p: Vec): Aim => {
       const d = Math.hypot(p.x, p.y);
-      if (d < 1e-6) return { len: 0, strength: 0, dir: lastDir };
-      const len = clamp(d / maxPull, 0, 1);
-      const sin = (RAD.x * p.y - RAD.y * p.x) / d; // cross(r̂, pull) / |pull|
-      if (Math.abs(sin) >= SLING.minTangentSin) lastDir = sin > 0 ? -1 : 1; // torque = r × (-pull)
-      return { len, strength: len * (SLING.radialShare + (1 - SLING.radialShare) * Math.abs(sin)), dir: lastDir };
+      if (d < 1e-6) return { strength: 0, dir: lastDir };
+      if (Math.abs(p.x) >= SLING.minSideShare * d) lastDir = p.x < 0 ? 1 : -1;
+      return { strength: clamp(d / maxPull, 0, 1), dir: lastDir };
     };
+
+    const isPulled = (p: Vec) => Math.hypot(p.x, p.y) >= TUNE.sling.deadzoneCss;
 
     // Slingshot overlay: knob, bands, trajectory and arrow follow the pull with no React render.
     const drawSling = (p: Vec, aim: Aim | null) => {
@@ -299,6 +289,15 @@ export function DrawMachine(props: DrawMachineProps) {
     };
 
     const showAim = () => {
+      // a press shows nothing until the pull leaves the dead zone, so a tap stays silent
+      if (phase !== 'aiming') {
+        if (!keyAim && !isPulled(pull)) {
+          drawSling(pull, null);
+          return;
+        }
+        knob.dataset.aiming = '';
+        setPhase('aiming');
+      }
       const aim = aimOf(pull);
       drawSling(pull, aim);
       const percent = Math.round(aim.strength * 100);
@@ -349,15 +348,14 @@ export function DrawMachine(props: DrawMachineProps) {
       },
     });
 
-    const canAim = () => phase === 'idle' && flight === null && !propsRef.current.disabled && ballCount > 0;
+    const canAim = () =>
+      phase === 'idle' && flight === null && pointerId === null && !keyAim && !propsRef.current.disabled && ballCount > 0;
 
     const beginAim = () => {
       maxPull = readMaxPull();
       readStageRect();
       pull = ZERO;
       lastDir = 1;
-      knob.dataset.aiming = '';
-      setPhase('aiming');
       showAim();
     };
 
@@ -369,15 +367,18 @@ export function DrawMachine(props: DrawMachineProps) {
     };
 
     const cancelAim = () => {
-      if (phase !== 'aiming' || flight) return;
+      if (flight || (pointerId === null && !keyAim && phase !== 'aiming')) return;
       const id = pointerId;
+      const shown = phase === 'aiming';
       endAim();
-      if (id !== null && knob.hasPointerCapture(id)) knob.releasePointerCapture(id);
-      snap = propsRef.current.reducedMotion ? null : { from: pull, start: performance.now() };
+      if (id !== null && root.hasPointerCapture(id)) root.releasePointerCapture(id);
+      snap = !propsRef.current.reducedMotion && isPulled(pull) ? { from: pull, start: performance.now() } : null;
       pull = ZERO;
       drawSling(snap?.from ?? ZERO, null);
-      setPhase('idle');
-      setTimer(TIMER_IDLE);
+      if (shown) {
+        setPhase('idle');
+        setTimer(TIMER_IDLE);
+      }
       wake();
     };
 
@@ -409,9 +410,9 @@ export function DrawMachine(props: DrawMachineProps) {
         startSpin(strength, dir, durationSec);
         return;
       }
-      // a zero pull (keyboard Enter at rest) throws along the clockwise tangent
+      // a zero pull (keyboard Enter at rest) throws to the right, the clockwise side
       const d = Math.hypot(from.x, from.y);
-      const u = d > 1e-6 ? { x: -from.x / d, y: -from.y / d } : { x: -CW_PULL.x, y: -CW_PULL.y };
+      const u = d > 1e-6 ? { x: -from.x / d, y: -from.y / d } : { x: 1, y: 0 };
       flight = { start: performance.now(), to: ringHit(u), strength, dir, durationSec };
       wake();
     };
@@ -536,14 +537,14 @@ export function DrawMachine(props: DrawMachineProps) {
     });
     const wake = () => loop.wake();
 
-    // Knob input
+    // Pointer input: a press anywhere on the cage box pulls the slingshot (relative drag)
     const onPointerDown = (e: PointerEvent) => {
-      if (pointerId !== null || keyAim || !canAim()) return;
+      if (!canAim()) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       sfx.unlock();
       pointerId = e.pointerId;
       try {
-        knob.setPointerCapture(e.pointerId);
+        root.setPointerCapture(e.pointerId);
       } catch {
         // the pointer is already gone
       }
@@ -560,7 +561,7 @@ export function DrawMachine(props: DrawMachineProps) {
 
     const onPointerUp = (e: PointerEvent) => {
       if (e.pointerId !== pointerId) return;
-      if (Math.hypot(pull.x, pull.y) < TUNE.sling.deadzoneCss) {
+      if (!isPulled(pull)) {
         cancelAim();
         return;
       }
@@ -574,11 +575,12 @@ export function DrawMachine(props: DrawMachineProps) {
 
     const onContextMenu = (e: Event) => e.preventDefault();
 
+    // Left and right set the direction and the strength; up and down only the strength.
     const KEY_AXES: Record<string, Vec> = {
-      ArrowUp: CW_PULL,
-      ArrowDown: { x: -CW_PULL.x, y: -CW_PULL.y },
-      ArrowRight: RAD,
-      ArrowLeft: { x: -RAD.x, y: -RAD.y },
+      ArrowLeft: { x: -1, y: 0 },
+      ArrowRight: { x: 1, y: 0 },
+      ArrowUp: { x: 0, y: -1 },
+      ArrowDown: { x: 0, y: 1 },
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -619,12 +621,12 @@ export function DrawMachine(props: DrawMachineProps) {
       if (keyAim) cancelAim();
     };
 
-    knob.addEventListener('pointerdown', onPointerDown);
-    knob.addEventListener('pointermove', onPointerMove);
-    knob.addEventListener('pointerup', onPointerUp);
-    knob.addEventListener('pointercancel', onPointerCancel);
-    knob.addEventListener('lostpointercapture', onPointerCancel);
-    knob.addEventListener('contextmenu', onContextMenu);
+    root.addEventListener('pointerdown', onPointerDown);
+    root.addEventListener('pointermove', onPointerMove);
+    root.addEventListener('pointerup', onPointerUp);
+    root.addEventListener('pointercancel', onPointerCancel);
+    root.addEventListener('lostpointercapture', onPointerCancel);
+    root.addEventListener('contextmenu', onContextMenu);
     knob.addEventListener('keydown', onKeyDown);
     knob.addEventListener('blur', onBlur);
 
@@ -676,7 +678,7 @@ export function DrawMachine(props: DrawMachineProps) {
         readStageRect();
         if (opts?.strength === undefined && opts?.direction === undefined) {
           // a random pull vector: random angle, length 50% to 100%
-          lastDir = cryptoRandom() < 0.5 ? 1 : -1; // used when the random pull is almost radial
+          lastDir = cryptoRandom() < 0.5 ? 1 : -1; // used when the random pull is almost vertical
           const angle = cryptoRandom() * TAU;
           const len = (0.5 + 0.5 * cryptoRandom()) * maxPull;
           const from = clampPull({ x: Math.cos(angle) * len, y: Math.sin(angle) * len });
@@ -686,9 +688,9 @@ export function DrawMachine(props: DrawMachineProps) {
         }
         const strength = clamp(opts.strength ?? 0.5 + 0.5 * cryptoRandom(), 0, 1);
         const dir = opts.direction ?? (cryptoRandom() < 0.5 ? 1 : -1);
-        // a tangential pull of that strength, so the juice matches the launch
+        // a horizontal pull of that strength (left = clockwise), so the juice matches the launch
         const len = Math.max(strength, 0.25) * maxPull * dir;
-        fire(strength, dir, clampPull({ x: CW_PULL.x * len, y: CW_PULL.y * len }), opts.durationSec);
+        fire(strength, dir, clampPull({ x: -len, y: 0 }), opts.durationSec);
         return true;
       },
     };
@@ -701,15 +703,15 @@ export function DrawMachine(props: DrawMachineProps) {
       resizeObserver.disconnect();
       schemeQuery.removeEventListener('change', onScheme);
       document.removeEventListener('visibilitychange', onVisibility);
-      knob.removeEventListener('pointerdown', onPointerDown);
-      knob.removeEventListener('pointermove', onPointerMove);
-      knob.removeEventListener('pointerup', onPointerUp);
-      knob.removeEventListener('pointercancel', onPointerCancel);
-      knob.removeEventListener('lostpointercapture', onPointerCancel);
-      knob.removeEventListener('contextmenu', onContextMenu);
+      root.removeEventListener('pointerdown', onPointerDown);
+      root.removeEventListener('pointermove', onPointerMove);
+      root.removeEventListener('pointerup', onPointerUp);
+      root.removeEventListener('pointercancel', onPointerCancel);
+      root.removeEventListener('lostpointercapture', onPointerCancel);
+      root.removeEventListener('contextmenu', onContextMenu);
       knob.removeEventListener('keydown', onKeyDown);
       knob.removeEventListener('blur', onBlur);
-      if (pointerId !== null && knob.hasPointerCapture(pointerId)) knob.releasePointerCapture(pointerId);
+      if (pointerId !== null && root.hasPointerCapture(pointerId)) root.releasePointerCapture(pointerId);
       delete knob.dataset.aiming;
       shake?.cancel();
       sim.destroy();
@@ -730,7 +732,7 @@ export function DrawMachine(props: DrawMachineProps) {
   }, [soundEnabled]);
 
   return (
-    <div className={styles.root} style={STAGE_STYLE}>
+    <div ref={rootRef} className={`${styles.root} ${styles.touchArea}`} style={STAGE_STYLE}>
       <div ref={stageRef} className={styles.stage}>
         <canvas ref={backRef} className={styles.canvas} aria-hidden="true" />
         <canvas ref={frontRef} className={styles.canvas} role="img" aria-label={M.canvasLabel(available.length)} />

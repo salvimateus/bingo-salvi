@@ -8,11 +8,11 @@ export const CALLER_MESSAGES = {
 
   machine: {
     canvasLabel: (count: number) => (count === 1 ? 'Globo do bingo com 1 bola' : `Globo do bingo com ${count} bolas`),
-    slingLabel: 'Estilingue: puxe para o lado e solte para girar o globo',
+    slingLabel: 'Estilingue: toque em qualquer ponto do globo, puxe e solte para girar',
     slingKeys:
-      'Use as setas para cima e para baixo para escolher o sentido e a força. As setas para a esquerda e para a direita puxam para o centro ou para fora. Enter solta e Esc cancela.',
+      'Use as setas para a esquerda e para a direita para escolher o sentido e a força, e as setas para cima e para baixo para a força. Enter solta e Esc cancela.',
     loading: 'Carregando o globo',
-    aimHint: 'Puxe e solte',
+    aimHint: 'Toque no globo e puxe',
     aimStrength: (percent: number) => `Força ${percent}%`,
     clockwise: 'Sentido horário',
     counterclockwise: 'Sentido anti-horário',
@@ -28,7 +28,7 @@ export const CALLER_MESSAGES = {
   draw: 'Sortear',
   gameOver: 'Fim do jogo',
   status: {
-    idle: 'Puxe o estilingue e solte, ou toque em Sortear.',
+    idle: 'Toque no globo, puxe e solte, ou toque em Sortear.',
     aiming: 'Solte para girar o globo.',
     spinning: (seconds: number) => `Sorteando em ${seconds}…`,
     releasing: 'Soltando a bola…',
@@ -38,7 +38,7 @@ export const CALLER_MESSAGES = {
 
   display: {
     label: 'Bola sorteada',
-    empty: 'Puxe o estilingue ou toque em Sortear',
+    empty: 'Toque no globo e puxe, ou toque em Sortear',
     announce: (ball: string) => `Bola sorteada: ${ball}`,
     announceFinal: (ball: string) => `Bola sorteada: ${ball}. Fim do jogo.`,
   },
