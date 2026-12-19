@@ -118,8 +118,11 @@ export function PlayerCard() {
         <button
           type="button"
           className={`btn btn-ghost ${styles.action}`}
-          disabled={!hasMarks}
-          onClick={() => setDialog('clear-marks')}
+          // aria-disabled, not disabled: the dialog must be able to return the focus here after the marks clear.
+          aria-disabled={!hasMarks}
+          onClick={() => {
+            if (hasMarks) setDialog('clear-marks');
+          }}
         >
           {M.clearMarks.button}
         </button>

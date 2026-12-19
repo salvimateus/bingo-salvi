@@ -71,7 +71,7 @@ export function ConfirmDialog({
   return (
     <dialog
       ref={dialogRef}
-      className={styles.dialog}
+      className={`surface ${styles.dialog}`}
       data-tone={tone}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}

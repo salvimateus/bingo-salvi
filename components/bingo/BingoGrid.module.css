@@ -31,7 +31,8 @@
   }
 
   .colB {
-    --col: var(--col-b);
+    --col: var(--head-b);
+    color: var(--on-head-b);
   }
 
   .colI {
@@ -47,8 +48,8 @@
   }
 
   .colO {
-    --col: var(--col-o);
-    color: var(--on-col-o);
+    --col: var(--head-o);
+    color: var(--on-head-o);
   }
 
   .cell {
@@ -127,10 +128,11 @@
     color: var(--cell-marked-text);
   }
 
-  .star {
-    color: var(--gold);
+  .bell {
+    /* cream outline: the berry bow is weak on the deep red cell */
+    --bell-outline: var(--cream);
+
     font-size: clamp(1rem, 7cqi, 1.6rem);
-    line-height: 1;
   }
 
   .freeLabel {

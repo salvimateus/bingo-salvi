@@ -95,6 +95,11 @@
     --col-o: #2f7d4a;
     --on-col: var(--ink);
     --on-col-o: #fff;
+    /* B and O header chips: --col-b and --col-o miss AAA with any text, so the chips use darker shades */
+    --head-b: var(--deep-red);
+    --on-head-b: var(--cream);
+    --head-o: oklch(0.4 0.085 150);
+    --on-head-o: var(--cream);
 
     --stage-bg: var(--night);
     --ring: var(--berry);
@@ -284,7 +289,8 @@
 
   @media (hover: hover) {
     .btn:hover:not(:disabled, [aria-disabled="true"]) {
-      background: color-mix(in oklch, var(--btn-bg), var(--btn-fg) 10%);
+      /* above 4% the primary hover drops below 7:1 */
+      background: color-mix(in oklch, var(--btn-bg), var(--btn-fg) 4%);
     }
 
     .btn-ghost:hover:not(:disabled, [aria-disabled="true"]) {

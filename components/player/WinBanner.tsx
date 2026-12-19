@@ -1,3 +1,4 @@
+import { BellIcon } from '@/components/ui/BellIcon';
 import { PLAYER_MESSAGES } from './messages';
 import styles from './WinBanner.module.css';
 
@@ -18,17 +19,9 @@ export function WinBanner({ status }: { status: BannerStatus }) {
       {status !== 'idle' && (
         // The key restarts the entry animation at each change of status.
         <p key={status} className={styles.text}>
-          {win && (
-            <span className={styles.star} aria-hidden="true">
-              ★
-            </span>
-          )}
+          {win && <BellIcon className={styles.bell} />}
           <span>{TEXT[status]}</span>
-          {win && (
-            <span className={styles.star} aria-hidden="true">
-              ★
-            </span>
-          )}
+          {win && <BellIcon className={styles.bell} />}
         </p>
       )}
     </div>

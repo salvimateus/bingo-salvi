@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { BellIcon } from '@/components/ui/BellIcon';
 import type { Card } from '@/lib/bingo';
 import styles from './BingoGrid.module.css';
 
@@ -52,9 +53,7 @@ export function BingoGrid({ card, isMarked, onToggle, winningCells, label, varia
           if (value === null) {
             return (
               <div key={index} className={`${styles.cell} ${styles.free}`} data-marked="true" data-win={win || undefined}>
-                <span className={styles.star} aria-hidden="true">
-                  ★
-                </span>
+                <BellIcon className={styles.bell} />
                 <span className={styles.freeLabel}>LIVRE</span>
                 <span className="visually-hidden">, marcado</span>
               </div>

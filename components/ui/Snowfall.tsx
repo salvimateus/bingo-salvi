@@ -127,7 +127,12 @@ export function Snowfall() {
     const syncFlakes = () => {
       const areaScale = Math.min(S.maxAreaScale, (width * height) / S.refArea);
       const target = Math.round(baseCount * areaScale * densityFactor);
-      if (flakes.length > target) flakes.length = target;
+      // Remove at random indices: the array is sorted by layer, so a plain truncate drops the near layer first.
+      while (flakes.length > target) {
+        const i = Math.floor(Math.random() * flakes.length);
+        flakes[i] = flakes[flakes.length - 1];
+        flakes.pop();
+      }
       while (flakes.length < target) flakes.push(spawn(true));
       flakes.sort((a, b) => a.layer - b.layer);
     };

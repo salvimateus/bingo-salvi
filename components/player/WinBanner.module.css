@@ -65,13 +65,46 @@
     }
   }
 
-  .star {
-    flex: none;
-    color: var(--deep-red);
-    font-size: 1.1em;
+  .bell {
+    /* the line banner is gold: the deep red outline keeps the gold bell visible */
+    --bell-outline: var(--deep-red);
+
+    font-size: 1.25em;
+    transform-origin: 50% 10%;
+    animation: bell-swing 1.1s var(--ease-state) 120ms both;
+
+    & + span + & {
+      animation-delay: 220ms;
+    }
 
     .banner[data-status="full"] & {
-      color: var(--gold);
+      --bell-outline: var(--cream);
+    }
+  }
+
+  @keyframes bell-swing {
+    0% {
+      transform: rotate(0deg);
+    }
+
+    20% {
+      transform: rotate(18deg);
+    }
+
+    40% {
+      transform: rotate(-14deg);
+    }
+
+    60% {
+      transform: rotate(9deg);
+    }
+
+    80% {
+      transform: rotate(-4deg);
+    }
+
+    100% {
+      transform: rotate(0deg);
     }
   }
 
@@ -99,6 +132,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .text,
+    .bell,
     .banner[data-status]::after {
       animation: none;
     }

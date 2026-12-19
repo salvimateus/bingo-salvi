@@ -3,11 +3,7 @@
     inline-size: min(26rem, calc(100% - 2 * var(--gutter)));
     max-block-size: calc(100svh - 2rem);
     margin: auto;
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--border-soft);
-    background: var(--surface);
     color: var(--text);
-    box-shadow: var(--shadow-soft);
     overflow: auto;
     overscroll-behavior: contain;
     opacity: 1;

@@ -1,0 +1,32 @@
+@layer components {
+  .bell {
+    display: block;
+    inline-size: 1em;
+    block-size: 1em;
+    flex: none;
+    overflow: visible;
+    stroke: var(--bell-outline, color-mix(in oklch, var(--gold), black 45%));
+    stroke-width: 0.9;
+    stroke-linejoin: round;
+    paint-order: stroke;
+  }
+
+  .body {
+    fill: var(--bell-body, var(--gold));
+  }
+
+  .rim {
+    fill: var(--bell-rim, color-mix(in oklch, var(--gold), black 28%));
+  }
+
+  .shine {
+    fill: none;
+    stroke: oklch(1 0 0 / 0.6);
+    stroke-width: 1.1;
+    stroke-linecap: round;
+  }
+
+  .bow {
+    fill: var(--bell-bow, var(--berry));
+  }
+}
