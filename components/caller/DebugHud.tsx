@@ -20,17 +20,15 @@ declare global {
 export interface DebugHudProps {
   controllerRef: RefObject<DrawMachineController | null>;
   phase: MachinePhase;
-  turns: number;
   pending: number | null;
 }
 
 interface Live {
   phase: MachinePhase;
-  turns: number;
   pending: number | null;
 }
 
-const AUTO_TURN_SEC = 0.6;
+const DRAW_SEC = 0.6;
 const POLL_MS = 50;
 const STEP_TIMEOUT_MS = 20_000;
 
@@ -56,12 +54,12 @@ export function DebugHud(props: DebugHudProps) {
   return enabled ? <DebugHudPanel {...props} /> : null;
 }
 
-function DebugHudPanel({ controllerRef, phase, turns, pending }: DebugHudProps) {
+function DebugHudPanel({ controllerRef, phase, pending }: DebugHudProps) {
   const [fps, setFps] = useState(0);
-  const liveRef = useRef<Live>({ phase, turns, pending });
+  const liveRef = useRef<Live>({ phase, pending });
 
   useEffect(() => {
-    liveRef.current = { phase, turns, pending };
+    liveRef.current = { phase, pending };
   });
 
   useEffect(() => {
@@ -92,12 +90,7 @@ function DebugHudPanel({ controllerRef, phase, turns, pending }: DebugHudProps) 
       const controller = controllerRef.current;
       if (!controller) throw new Error('drawMany: the machine is not ready');
       const before = state.drawn.length;
-
-      if (liveRef.current.turns < 2) {
-        if (!controller.autoTurn({ durationSec: AUTO_TURN_SEC })) throw new Error('drawMany: autoTurn was refused');
-        await waitFor(() => liveRef.current.turns >= 2 && liveRef.current.phase === 'idle', 'two turns');
-      }
-      if (!controller.release()) throw new Error('drawMany: release was refused');
+      if (!controller.startDraw({ durationSec: DRAW_SEC })) throw new Error('drawMany: startDraw was refused');
       await waitFor(() => drawnNow().length > before && settled(), 'the ball to reach the display');
       return drawnNow()[drawnNow().length - 1] ?? null;
     };
@@ -128,7 +121,6 @@ function DebugHudPanel({ controllerRef, phase, turns, pending }: DebugHudProps) 
     <div className={styles.hud} aria-hidden="true">
       <span>{fps} fps</span>
       <span>{phase}</span>
-      <span>voltas {turns}</span>
     </div>
   );
 }

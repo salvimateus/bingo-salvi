@@ -1,0 +1,95 @@
+@layer components {
+  .timer {
+    --draw-progress: 0;
+    position: absolute;
+    inset-block-start: 2cqi;
+    inset-inline-start: 2cqi;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    min-block-size: 2.2em;
+    padding: 0.25em 0.75em;
+    border-radius: 999px;
+    background: color-mix(in oklch, var(--night) 82%, transparent);
+    color: var(--cream);
+    font-family: var(--font-ui), system-ui, sans-serif;
+    font-size: clamp(0.75rem, 3.4cqi, 1rem);
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .timer[data-kind='spinning'] {
+    padding: 0.25em;
+  }
+
+  .timer[data-kind='releasing'] {
+    padding-inline-start: 0.3em;
+    color: var(--gold);
+  }
+
+  .dial {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 2.6em;
+    block-size: 2.6em;
+    flex: none;
+  }
+
+  .timer[data-kind='releasing'] .dial {
+    inline-size: 1.6em;
+    block-size: 1.6em;
+  }
+
+  .ring {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .track,
+  .progress {
+    fill: none;
+    stroke-width: 3.5;
+  }
+
+  .track {
+    stroke: color-mix(in oklch, var(--cream) 22%, transparent);
+  }
+
+  .progress {
+    stroke: var(--gold);
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - var(--draw-progress));
+  }
+
+  .seconds {
+    position: relative;
+    color: var(--gold);
+    font-size: 1.45em;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .aim {
+    display: grid;
+    line-height: 1.15;
+  }
+
+  .strength {
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .direction {
+    font-size: 0.85em;
+    font-weight: 500;
+  }
+}

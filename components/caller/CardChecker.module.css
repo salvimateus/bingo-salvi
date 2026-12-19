@@ -134,7 +134,7 @@
     &[data-status="line"] {
       border-color: var(--deep-red);
       background: var(--gold);
-      color: var(--deep-red);
+      color: var(--ink);
     }
 
     &[data-status="full"] {

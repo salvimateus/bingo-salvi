@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { flushSync } from 'react-dom';
 import { burstConfetti } from '@/components/ui/confetti';
 import { FX } from '@/components/ui/fx-tune';
-import { formatBall, letterFor } from '@/lib/bingo';
+import { formatBall } from '@/lib/bingo';
 import { vibrate } from '@/lib/haptics';
 import { sfx } from '@/lib/sfx';
+import { Ball, createBallElement } from './Ball';
 import { CALLER_MESSAGES as M } from './messages';
 import styles from './BallDisplay.module.css';
 
@@ -34,11 +36,6 @@ const SPRING = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
 const FADE_MS = 200;
 const POP_MS = 420;
 
-/** CSS variable of the column color of a ball. */
-export function ballColorStyle(n: number): CSSProperties {
-  return { '--ball': `var(--col-${letterFor(n).toLowerCase()})` } as CSSProperties;
-}
-
 interface Flight {
   n: number;
   final: boolean;
@@ -52,30 +49,16 @@ interface Arrival {
 }
 
 function createFlyer(n: number, rect: DOMRect): HTMLElement {
-  const el = document.createElement('div');
-  el.className = `${styles.ball} ${styles.flyer}`;
-  el.setAttribute('aria-hidden', 'true');
-  el.style.setProperty('--ball', `var(--col-${letterFor(n).toLowerCase()})`);
+  const el = createBallElement(n, styles.flyer);
   el.style.left = `${rect.left}px`;
   el.style.top = `${rect.top}px`;
-  el.style.width = `${rect.width}px`;
-  el.style.height = `${rect.height}px`;
-  const label = document.createElement('span');
-  label.className = styles.label;
-  const letter = document.createElement('span');
-  letter.className = styles.letter;
-  letter.textContent = letterFor(n);
-  const number = document.createElement('span');
-  number.className = styles.number;
-  number.textContent = String(n);
-  label.append(letter, number);
-  el.append(label);
+  el.style.setProperty('--ball-size', `${rect.width}px`);
   return el;
 }
 
 export function BallDisplay({ ball, reducedMotion, onArrive, ref }: BallDisplayProps) {
   const slotRef = useRef<HTMLDivElement>(null);
-  const ballRef = useRef<HTMLDivElement>(null);
+  const ballRef = useRef<HTMLElement>(null);
   const flightRef = useRef<Flight | null>(null);
   const onArriveRef = useRef(onArrive);
   const reducedRef = useRef(reducedMotion);
@@ -92,12 +75,15 @@ export function BallDisplay({ ball, reducedMotion, onArrive, ref }: BallDisplayP
     const finish = (flight: Flight, celebrate: boolean) => {
       if (flightRef.current !== flight) return;
       flightRef.current = null;
+      const { n, final } = flight;
+      // Commit the new display ball before the flyer leaves, so no frame shows the previous ball.
+      flushSync(() => {
+        setArrival((prev) => ({ n, seq: (prev?.seq ?? 0) + 1 }));
+        setAnnouncement(final ? M.display.announceFinal(formatBall(n)) : M.display.announce(formatBall(n)));
+        onArriveRef.current(n);
+      });
       flight.anim?.cancel();
       flight.el?.remove();
-      const { n, final } = flight;
-      setArrival((prev) => ({ n, seq: (prev?.seq ?? 0) + 1 }));
-      setAnnouncement(final ? M.display.announceFinal(formatBall(n)) : M.display.announce(formatBall(n)));
-      onArriveRef.current(n);
       if (!celebrate) return;
       sfx.bell();
       if (final) sfx.fanfare();
@@ -180,17 +166,12 @@ export function BallDisplay({ ball, reducedMotion, onArrive, ref }: BallDisplayP
   }, [arrival, ball, reducedMotion]);
 
   return (
-    <section className={styles.display} aria-label={M.display.label}>
+    <section className={`surface ${styles.display}`} aria-label={M.display.label}>
       <div ref={slotRef} className={styles.slot}>
         {ball === null ? (
           <span className={styles.emptyRing} aria-hidden="true" />
         ) : (
-          <div key={ball} ref={ballRef} className={styles.ball} style={ballColorStyle(ball)} aria-hidden="true">
-            <span className={styles.label}>
-              <span className={styles.letter}>{letterFor(ball)}</span>
-              <span className={styles.number}>{ball}</span>
-            </span>
-          </div>
+          <Ball key={ball} ref={ballRef} n={ball} aria-hidden="true" />
         )}
       </div>
       {ball === null ? (

@@ -6,14 +6,12 @@
     gap: var(--space-4);
     block-size: 8.5rem;
     padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    box-shadow: var(--shadow-soft);
     contain: layout style;
   }
 
   .slot {
+    --ball-size: 100%;
+
     position: relative;
     display: grid;
     place-items: center;
@@ -21,51 +19,11 @@
     aspect-ratio: 1;
   }
 
-  .ball {
-    container-type: size;
-    display: grid;
-    place-items: center;
-    inline-size: 100%;
-    block-size: 100%;
-    border-radius: 50%;
-    background:
-      radial-gradient(circle at 32% 28%, oklch(1 0 0 / 0.55), transparent 42%),
-      radial-gradient(circle at 50% 50%, transparent 55%, oklch(0 0 0 / 0.28) 100%),
-      var(--ball);
-    box-shadow:
-      0 0.35rem 0.9rem oklch(0.2 0.03 150 / 0.35),
-      inset 0 -0.3rem 0.6rem oklch(0 0 0 / 0.18);
-  }
-
   .flyer {
     position: fixed;
     z-index: 50;
     pointer-events: none;
     will-change: transform;
-  }
-
-  .label {
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    inline-size: 62%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--ball-label);
-    color: var(--ball-text);
-    font-family: var(--font-ui), system-ui, sans-serif;
-    font-weight: 700;
-    line-height: 0.95;
-    box-shadow: inset 0 0 0 0.12rem oklch(0.2 0.03 150 / 0.12);
-  }
-
-  .letter {
-    font-size: 15cqi;
-  }
-
-  .number {
-    font-size: 27cqi;
-    font-variant-numeric: tabular-nums;
   }
 
   .emptyRing {

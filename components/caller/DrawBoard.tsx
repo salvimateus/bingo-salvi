@@ -17,7 +17,7 @@ export function DrawBoard({ revealed }: DrawBoardProps) {
   const last = revealed.length > 0 ? revealed[revealed.length - 1] : null;
 
   return (
-    <section className={styles.board} aria-labelledby={headingId}>
+    <section className={`surface ${styles.board}`} aria-labelledby={headingId}>
       <h2 id={headingId} className="visually-hidden">
         {M.board.heading}
       </h2>

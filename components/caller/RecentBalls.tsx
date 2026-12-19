@@ -1,7 +1,7 @@
 import { useId } from 'react';
-import { formatBall, letterFor } from '@/lib/bingo';
+import { formatBall } from '@/lib/bingo';
 import { TOTAL_BALLS, lastDrawn } from '@/lib/draw-state';
-import { ballColorStyle } from './BallDisplay';
+import { Ball } from './Ball';
 import { CALLER_MESSAGES as M } from './messages';
 import styles from './RecentBalls.module.css';
 
@@ -17,7 +17,7 @@ export function RecentBalls({ revealed }: RecentBallsProps) {
   const recent = revealed ? lastDrawn({ drawn: revealed }, RECENT_COUNT) : [];
 
   return (
-    <section className={styles.recent} aria-labelledby={headingId}>
+    <section className={`surface ${styles.recent}`} aria-labelledby={headingId}>
       <div className={styles.head}>
         <h2 id={headingId} className={styles.heading}>
           {M.recent.heading}
@@ -33,13 +33,9 @@ export function RecentBalls({ revealed }: RecentBallsProps) {
       ) : (
         <ol className={styles.list} role="list">
           {recent.map((n, i) => (
-            <li key={n} className={styles.ball} data-newest={i === 0 || undefined} style={ballColorStyle(n)}>
-              <span className={styles.label} aria-hidden="true">
-                <span className={styles.letter}>{letterFor(n)}</span>
-                <span className={styles.number}>{n}</span>
-              </span>
+            <Ball key={n} as="li" n={n} className={styles.ball} data-newest={i === 0 || undefined}>
               <span className="visually-hidden">{formatBall(n)}</span>
-            </li>
+            </Ball>
           ))}
         </ol>
       )}

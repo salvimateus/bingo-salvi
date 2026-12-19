@@ -1,5 +1,5 @@
 import Matter from 'matter-js';
-import type { RandomFn } from '../random';
+import { cryptoShuffle, type RandomFn } from '../random';
 import { TAU, isInGateWindow, wrapPi } from './gate';
 import { setAngleKinematic, setPositionKinematic } from './matter-ext';
 import type { Tune } from './tune';
@@ -10,6 +10,8 @@ const CAT_RING = 0x0001;
 const CAT_BALL = 0x0002;
 const CAT_TUBE = 0x0004;
 const CAT_EXITING = 0x0008;
+// matter-js scales `getVelocity` and `setVelocity` to this delta
+const BASE_DELTA_MS = 1000 / 60;
 
 export type SimPhase = 'idle' | 'releasing' | 'exiting';
 
@@ -242,6 +244,7 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
   let lastAngle = 0;
   let destroyed = false;
   let impactMax = 0;
+  let calm = true;
 
   const onCollisionStart = (e: Matter.IEventCollision<Matter.Engine>) => {
     for (const pair of e.pairs) {
@@ -298,14 +301,6 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
     return false;
   }
 
-  function shuffle<T>(items: T[]): T[] {
-    for (let i = items.length - 1; i > 0; i--) {
-      const j = Math.floor(random() * (i + 1));
-      [items[i], items[j]] = [items[j], items[i]];
-    }
-    return items;
-  }
-
   function freePoints(): Point[] {
     const minDist = r * 2.02;
     return lattice.filter((p) => {
@@ -326,7 +321,7 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
         restitution: t.ball.restitution,
         friction: t.ball.friction,
         frictionStatic: t.ball.frictionStatic,
-        frictionAir: t.ball.frictionAir,
+        frictionAir: calm ? t.rest.calmFrictionAir : t.ball.frictionAir,
         density: t.ball.density,
         slop: t.ball.slop,
         collisionFilter: { category: CAT_BALL, mask: CAT_RING | CAT_BALL | CAT_TUBE },
@@ -382,6 +377,64 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
     ev.onKick?.();
   }
 
+  /**
+   * Artificial air jets while the cage turns: random pushes (biased upward) on a few balls, and an inward hop for
+   * balls that ride the wall. Both fade with the spin speed, so a turning cage never keeps its order.
+   */
+  function stir(omega: number, dtMs: number): void {
+    const tb = t.turbulence;
+    const w = Math.abs(omega);
+    if (w < tb.minOmega) return;
+    const level = Math.min(1, w / tb.fullOmega);
+    const dt = dtMs / 1000;
+    const pJet = tb.jetRate * dt * level;
+    const pPin = tb.antiPinRate * dt;
+    const band = R - r - tb.pinBand;
+    const baseSec = BASE_DELTA_MS / 1000; // getVelocity units: px per base delta
+    for (const rec of balls.values()) {
+      const b = rec.body;
+      let ix = 0;
+      let iy = 0;
+      if (random() < pJet) {
+        // mostly against gravity, like the air jets of a lottery machine, so balls fly over the heap
+        const a = -Math.PI / 2 + (random() - 0.5) * 2 * tb.jetSpread;
+        const m = tb.jetSpeed * (0.6 + random() * 0.4);
+        ix += Math.cos(a) * m;
+        iy += Math.sin(a) * m;
+      }
+      const dx = b.position.x - cx;
+      const dy = b.position.y - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > band && random() < pPin) {
+        const v = Body.getVelocity(b);
+        const wx = -omega * dy * baseSec;
+        const wy = omega * dx * baseSec;
+        if (Math.hypot(v.x - wx, v.y - wy) < tb.pinTolerance * Math.hypot(wx, wy)) {
+          const a = Math.atan2(-dy, -dx) + (random() - 0.5) * 2 * tb.antiPinSpread;
+          const m = tb.antiPinSpeed * level * (0.6 + random() * 0.4);
+          ix += Math.cos(a) * m;
+          iy += Math.sin(a) * m;
+        }
+      }
+      if (ix === 0 && iy === 0) continue;
+      const mag = Math.hypot(ix, iy);
+      if (mag > tb.maxImpulse) {
+        ix *= tb.maxImpulse / mag;
+        iy *= tb.maxImpulse / mag;
+      }
+      const v = Body.getVelocity(b);
+      Body.setVelocity(b, { x: v.x + ix, y: v.y + iy });
+    }
+  }
+
+  /** Extra air drag while the cage stands still: low-grip balls would rock on the curved floor for long. */
+  function setCalm(next: boolean): void {
+    if (next === calm) return;
+    calm = next;
+    const air = calm ? t.rest.calmFrictionAir : t.ball.frictionAir;
+    for (const rec of balls.values()) rec.body.frictionAir = air;
+  }
+
   function snapshotPrev(rec: BallRecord): void {
     rec.view.px = rec.view.x;
     rec.view.py = rec.view.y;
@@ -417,9 +470,9 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
       for (const n of [...balls.keys()]) if (!wanted.has(n)) removeBall(n);
       const toAdd = [...wanted].filter((n) => !balls.has(n) && n !== exiting?.view.number);
       if (toAdd.length) {
-        let pts = shuffle(freePoints());
+        let pts = cryptoShuffle(freePoints(), random);
         if (placement === 'settled') pts = pts.sort((a, b) => along(b) - along(a)).slice(0, toAdd.length);
-        shuffle(pts);
+        pts = cryptoShuffle(pts, random);
         const jitter = placement === 'settled' ? 1 : t.ball.spawnJitter;
         toAdd.forEach((n, i) => {
           const base = pts[i] ?? fromAxes(-R * 0.3, (random() - 0.5) * R);
@@ -452,6 +505,7 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
     step(dtMs, cageAngle) {
       if (destroyed) return;
       const moved = cageAngle !== lastAngle;
+      const omega = dtMs > 0 ? (cageAngle - lastAngle) / (dtMs / 1000) : 0;
       lastAngle = cageAngle;
 
       // 1. kinematic ring and fins, gate window
@@ -469,18 +523,22 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
         }
       }
 
+      // turbulence, also while the gate is open: nobody can park a chosen ball at the gate
+      stir(omega, dtMs);
+      setCalm(Math.abs(omega) < t.turbulence.minOmega && !gateOpen);
+
       // 3. physics
       impactMax = 0;
       Engine.update(engine, dtMs);
 
       // 4. speed limit, 5. exit, 6. rescue
-      let maxSpeed = 0;
+      let moving = 0;
       let winner: BallRecord | null = null;
       let winnerAlong = -Infinity;
       for (const rec of balls.values()) {
         const b = rec.body;
         if (b.speed > t.ball.maxSpeed) Body.setSpeed(b, t.ball.maxSpeed);
-        if (b.speed > maxSpeed) maxSpeed = b.speed;
+        if (b.speed > t.rest.speed) moving++;
         const a = along(b.position);
         const c = Math.abs(across(b.position));
         if (gateOpen && a > exitAlong && c < tubeAcross) {
@@ -522,7 +580,8 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
       }
 
       // 8. rest counter
-      const still = !moved && !gateOpen && !exiting && maxSpeed < t.rest.speed;
+      // a single settling ball (a solver pop in the heap) does not keep the loop awake
+      const still = !moved && !gateOpen && !exiting && moving <= t.rest.maxMoving;
       restCount = still ? restCount + 1 : 0;
 
       for (const rec of balls.values()) snapshotCur(rec);

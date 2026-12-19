@@ -116,7 +116,10 @@ export function CardChecker({ revealed, onOpenChange }: CardCheckerProps) {
               type="text"
               name="card-code"
               value={value}
-              onChange={(event) => setValue(event.target.value)}
+              onChange={(event) => {
+                setValue(event.target.value);
+                setTouched(false);
+              }}
               onBlur={() => setTouched(true)}
               autoCapitalize="characters"
               autoComplete="off"

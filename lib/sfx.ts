@@ -4,13 +4,19 @@ export interface Sfx {
   unlock(): void;
   setEnabled(on: boolean): void;
   readonly enabled: boolean;
-  /** Crank click, about each 1/8 turn while the cage turns. */
+  /** Cage click, about each 1/8 turn while the cage turns. */
   ratchet(): void;
+  /** The slingshot band snaps back. */
+  snap(): void;
+  /** The snowball hits the ring. */
+  thud(): void;
   /** Ball collisions, intensity in [0, 1]. Throttled. */
   impact(intensity: number): void;
   /** A ball exits through the gate. */
   pop(): void;
-  /** The turns reach the release count. */
+  /** A soft tick for each countdown second. */
+  tick(): void;
+  /** The gate opens. */
   chime(): void;
   /** The ball reaches the big display. */
   bell(): void;
@@ -159,6 +165,21 @@ function createSfx(): Sfx {
       });
     },
 
+    snap() {
+      play((ac, out) => {
+        tone(ac, out, { freq: 190, endFreq: 70, type: 'sawtooth', gain: 0.09, decay: 0.22, attack: 0.003 });
+        tone(ac, out, { freq: 380, endFreq: 150, type: 'triangle', gain: 0.12, decay: 0.16, attack: 0.002 });
+        noiseBurst(ac, out, { freq: 900, q: 0.8, gain: 0.18, decay: 0.06 });
+      });
+    },
+
+    thud() {
+      play((ac, out) => {
+        tone(ac, out, { freq: 120, endFreq: 55, gain: 0.28, decay: 0.18, attack: 0.003 });
+        noiseBurst(ac, out, { freq: 500, q: 0.7, gain: 0.16, decay: 0.08 });
+      });
+    },
+
     impact(intensity) {
       if (!(intensity >= IMPACT_MIN_INTENSITY)) return;
       const now = typeof performance === 'undefined' ? 0 : performance.now();
@@ -174,6 +195,13 @@ function createSfx(): Sfx {
       play((ac, out) => {
         tone(ac, out, { freq: 260, endFreq: 980, gain: 0.3, decay: 0.12, attack: 0.004 });
         noiseBurst(ac, out, { freq: 1400, q: 1.5, gain: 0.12, decay: 0.05 });
+      });
+    },
+
+    tick() {
+      play((ac, out) => {
+        tone(ac, out, { freq: 1320, type: 'triangle', gain: 0.07, decay: 0.06, attack: 0.002 });
+        noiseBurst(ac, out, { freq: 3200, q: 4, gain: 0.08, decay: 0.02 });
       });
     },
 

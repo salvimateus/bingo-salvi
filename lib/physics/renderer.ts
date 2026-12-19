@@ -1,8 +1,7 @@
-import { COLUMN_LETTERS, columnOf } from '../bingo';
+import { BALL_MAX, COLUMN_LETTERS, columnOf } from '../bingo';
 import { mulberry32 } from '../random';
 import { DEFAULT_THEME_COLORS, columnColors, type ThemeColors } from './theme-colors';
 import { finGeometry, tubeGeometry, type CageSim } from './cage-sim';
-import { crankHandlePosition } from './crank';
 import { TAU } from './gate';
 import type { Tune } from './tune';
 
@@ -26,7 +25,6 @@ export interface CageRenderer {
   destroy(): void;
 }
 
-const BALL_COUNT = 75;
 const ATLAS_COLS = 10;
 const STAR_SEED = 0x5eed;
 
@@ -77,8 +75,8 @@ function glowSprite(radiusPx: number, color: string): HTMLCanvasElement {
   return c;
 }
 
-/** A shaded disc with an optional inner dot, for the crank knob and the hub. */
-function knobSprite(radiusPx: number, color: string, dot: string | null): HTMLCanvasElement {
+/** A shaded disc with an inner dot, for the hub cap. */
+function hubSprite(radiusPx: number, color: string, dot: string): HTMLCanvasElement {
   const size = radiusPx * 2 + 4;
   const c = createCanvas(size, size);
   const g = context(c);
@@ -115,14 +113,14 @@ interface Atlas {
 function buildAtlas(t: Tune, colors: ThemeColors, scale: number, font: string): Atlas {
   const r = t.ball.radius * scale;
   const cell = Math.ceil(r * 2 + 4);
-  const rows = Math.ceil(BALL_COUNT / ATLAS_COLS);
+  const rows = Math.ceil(BALL_MAX / ATLAS_COLS);
   const canvas = createCanvas(cell * ATLAS_COLS, cell * rows);
   const g = context(canvas);
   const fills = columnColors(colors);
   const labelR = r * t.render.labelRadiusFactor;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  for (let n = 1; n <= BALL_COUNT; n++) {
+  for (let n = 1; n <= BALL_MAX; n++) {
     const i = n - 1;
     const m = cell / 2;
     const ox = (i % ATLAS_COLS) * cell + m;
@@ -176,7 +174,6 @@ export function createCageRenderer(
   let k = 0; // device px per world unit
   let atlas: Atlas | null = null;
   let glow: HTMLCanvasElement | null = null;
-  let knob: HTMLCanvasElement | null = null;
   let hub: HTMLCanvasElement | null = null;
   let spriteScale = 0;
   let buildToken = 0;
@@ -188,8 +185,7 @@ export function createCageRenderer(
     spriteScale = bucketOf(k);
     atlas = buildAtlas(tune, colors, spriteScale, fontFamily);
     glow = glowSprite(Math.ceil(tune.render.glowRadius * spriteScale), colors.gold);
-    knob = knobSprite(tune.render.knobRadius * spriteScale, colors.gold, colors.ring);
-    hub = knobSprite(tune.render.hubRadius * spriteScale, colors.gold, colors.ringAlt);
+    hub = hubSprite(tune.render.hubRadius * spriteScale, colors.gold, colors.ringAlt);
   }
 
   /** Builds with the font that is ready now, then again once the UI font loads. */
@@ -379,7 +375,7 @@ export function createCageRenderer(
     },
 
     draw({ cageAngle, alpha, gateOpen, sim }) {
-      if (destroyed || k <= 0 || !atlas || !glow || !knob || !hub) return;
+      if (destroyed || k <= 0 || !atlas || !glow || !hub) return;
       const g = fctx;
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.globalAlpha = 1;
@@ -412,20 +408,7 @@ export function createCageRenderer(
         g.drawImage(a.canvas, (i % ATLAS_COLS) * a.cell, Math.floor(i / ATLAS_COLS) * a.cell, a.cell, a.cell, -size / 2, -size / 2, size, size);
       });
 
-      // crank arm in front of the balls, translucent so the numbers stay legible
-      const handle = crankHandlePosition(cageAngle, tune);
-      worldTransform(g);
-      g.globalAlpha = tune.render.armAlpha;
-      g.strokeStyle = colors.gold;
-      g.lineWidth = tune.render.armWidth;
-      g.lineCap = 'round';
-      g.beginPath();
-      g.moveTo(cx, cy);
-      g.lineTo(handle.x, handle.y);
-      g.stroke();
-      g.globalAlpha = 1;
       drawSprite(hub, cx, cy);
-      drawSprite(knob, handle.x, handle.y);
     },
 
     worldToCss(x, y) {
@@ -446,7 +429,6 @@ export function createCageRenderer(
       buildToken++;
       atlas = null;
       glow = null;
-      knob = null;
       hub = null;
     },
   };

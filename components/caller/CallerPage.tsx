@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
 import { ChristmasLights } from '@/components/ui/ChristmasLights';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { usePersistedStore } from '@/hooks/use-persisted-store';
@@ -22,8 +22,37 @@ import styles from './CallerPage.module.css';
 
 type PendingDialog = 'undo' | 'new-game' | null;
 
-const TURNS_TO_RELEASE = 2;
 const EMPTY: readonly number[] = [];
+
+/** A ref object that reports when the machine attaches or detaches its controller. */
+function createControllerRef(onChange: (ready: boolean) => void): RefObject<DrawMachineController | null> {
+  let value: DrawMachineController | null = null;
+  return {
+    get current() {
+      return value;
+    },
+    set current(next) {
+      value = next;
+      onChange(next !== null);
+    },
+  };
+}
+
+function statusText(phase: MachinePhase, countdown: number | null, pending: number | null, gameOver: boolean): string {
+  if (gameOver && pending === null) return M.status.gameOver;
+  switch (phase) {
+    case 'aiming':
+      return M.status.aiming;
+    case 'spinning':
+      return countdown === null ? M.status.releasing : M.status.spinning(countdown);
+    case 'releasing':
+      return M.status.releasing;
+    case 'presenting':
+      return M.status.presenting;
+    default:
+      return pending === null ? M.status.idle : M.status.presenting;
+  }
+}
 
 export function CallerPage() {
   const state = usePersistedStore(drawStore);
@@ -31,13 +60,14 @@ export function CallerPage() {
   const reducedMotion = usePrefersReducedMotion();
   useWakeLock(true);
 
-  const [turns, setTurns] = useState(0);
   const [phase, setPhase] = useState<MachinePhase>('idle');
+  const [countdown, setCountdown] = useState<number | null>(null);
   const [pending, setPending] = useState<number | null>(null);
   const [dialog, setDialog] = useState<PendingDialog>(null);
   const [checkerOpen, setCheckerOpen] = useState(false);
+  const [machineReady, setMachineReady] = useState(false);
+  const [controllerRef] = useState(() => createControllerRef(setMachineReady));
 
-  const controllerRef = useRef<DrawMachineController | null>(null);
   const displayRef = useRef<BallDisplayHandle | null>(null);
   const pendingRef = useRef<number | null>(null);
   const flyingRef = useRef(false);
@@ -56,11 +86,11 @@ export function CallerPage() {
   const lastBall = drawn.length > 0 ? drawn[drawn.length - 1] : null;
   const shownBall = revealed.length > 0 ? revealed[revealed.length - 1] : null;
 
-  const canRelease = hydrated && turns >= TURNS_TO_RELEASE && !busy && !gameOver;
-  const canAutoTurn = hydrated && !busy && !gameOver;
+  const canDraw = hydrated && machineReady && !busy && !gameOver;
   const canUndo = hydrated && drawn.length > 0 && !busy;
   const canNewGame = hydrated && !busy;
   const showGameOver = gameOver && pending === null;
+  const status = hydrated ? statusText(phase, countdown, pending, gameOver) : '';
 
   const clearPending = useCallback(() => {
     pendingRef.current = null;
@@ -108,14 +138,9 @@ export function CallerPage() {
     [clearPending],
   );
 
-  const release = () => {
+  const startDraw = () => {
     sfx.unlock();
-    controllerRef.current?.release();
-  };
-
-  const autoTurn = () => {
-    sfx.unlock();
-    controllerRef.current?.autoTurn();
+    controllerRef.current?.startDraw();
   };
 
   const toggleSound = () => {
@@ -132,37 +157,6 @@ export function CallerPage() {
     setDialog(null);
     drawStore.update(resetDraws);
   };
-
-  const releaseButton = (
-    <button
-      type="button"
-      className={`btn ${reducedMotion ? 'btn-secondary' : 'btn-primary'} ${styles.release}`}
-      data-ready={canRelease || undefined}
-      disabled={!canRelease}
-      onClick={release}
-    >
-      {showGameOver ? M.gameOver : M.release}
-    </button>
-  );
-
-  const autoButton = (
-    <button
-      type="button"
-      className={reducedMotion ? `btn btn-primary ${styles.release}` : `btn btn-ghost btn-sm ${styles.auto}`}
-      disabled={!canAutoTurn}
-      onClick={autoTurn}
-    >
-      {M.autoTurn}
-    </button>
-  );
-
-  let hint = '';
-  if (hydrated) {
-    if (showGameOver) hint = M.hint.gameOver;
-    else if (busy) hint = M.hint.busy;
-    else if (turns < TURNS_TO_RELEASE) hint = M.hint.turns;
-    else hint = M.hint.ready;
-  }
 
   return (
     <main className={`page ${styles.main}`}>
@@ -189,34 +183,24 @@ export function CallerPage() {
             reducedMotion={reducedMotion}
             soundEnabled={soundEnabled}
             controllerRef={controllerRef}
-            onTurnsChange={setTurns}
             onPhaseChange={handlePhaseChange}
+            onCountdown={setCountdown}
             onDrawn={handleDrawn}
             onPresented={handlePresented}
           />
         ) : (
-          <div className={styles.stagePlaceholder} role="status" aria-label={M.stageLabel} />
+          <div className={styles.stagePlaceholder} role="status" aria-label={M.machine.loading} />
         )}
       </div>
 
       <BallDisplay ref={displayRef} ball={shownBall} reducedMotion={reducedMotion} onArrive={handleArrive} />
 
       <div className={styles.controls}>
-        <div className={styles.actions}>
-          {reducedMotion ? (
-            <>
-              {autoButton}
-              {releaseButton}
-            </>
-          ) : (
-            <>
-              {releaseButton}
-              {autoButton}
-            </>
-          )}
-        </div>
-        <p className={styles.hint} aria-live="polite">
-          {hint}
+        <button type="button" className={`btn btn-primary ${styles.draw}`} disabled={!canDraw} onClick={startDraw}>
+          {showGameOver ? M.gameOver : M.draw}
+        </button>
+        <p className={styles.status} aria-live="polite">
+          {status}
         </p>
       </div>
 
@@ -259,7 +243,7 @@ export function CallerPage() {
         onCancel={() => setDialog(null)}
       />
 
-      <DebugHud controllerRef={controllerRef} phase={phase} turns={turns} pending={pending} />
+      <DebugHud controllerRef={controllerRef} phase={phase} pending={pending} />
     </main>
   );
 }

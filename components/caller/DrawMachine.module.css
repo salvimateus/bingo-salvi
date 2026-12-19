@@ -1,8 +1,13 @@
 @layer components {
-  .stage {
+  .root {
     position: relative;
     inline-size: 100%;
     aspect-ratio: 400 / 430;
+  }
+
+  .stage {
+    position: absolute;
+    inset: 0;
     overflow: hidden;
     border-radius: var(--radius-lg);
     background: var(--stage-bg);
@@ -10,7 +15,8 @@
     contain: layout paint style;
   }
 
-  .canvas {
+  .canvas,
+  .sling {
     position: absolute;
     inset: 0;
     display: block;
@@ -18,13 +24,94 @@
     block-size: 100%;
   }
 
-  .handle {
+  /* Only this layer draws outside the stage; SVG ink overflow takes no layout space. */
+  .sling {
+    --sling-color: var(--leaf);
+    z-index: 1;
+    overflow: visible;
+    pointer-events: none;
+    color: var(--sling-color);
+  }
+
+  /* The hit target moves with the pull; the clip keeps its box from widening the page. */
+  .knobLayer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    overflow: clip;
+    pointer-events: none;
+  }
+
+  .band {
+    stroke: var(--sling-color);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+  }
+
+  .post {
+    fill: var(--gold);
+    stroke: color-mix(in oklch, var(--night) 60%, transparent);
+    stroke-width: 1.5;
+  }
+
+  .knobDot {
+    fill: var(--gold);
+    stroke: color-mix(in oklch, var(--night) 55%, transparent);
+    stroke-width: 2;
+  }
+
+  .knobCore {
+    fill: var(--ring);
+  }
+
+  .arrow {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 10 9;
+  }
+
+  .arrowHead {
+    fill: currentColor;
+  }
+
+  .path {
+    stroke: color-mix(in oklch, var(--snow) 85%, transparent);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 0.5 9;
+  }
+
+  .snowball,
+  .flake {
+    fill: var(--snow);
+    opacity: 0;
+  }
+
+  .snowball {
+    stroke: color-mix(in oklch, var(--night) 35%, transparent);
+    stroke-width: 1;
+  }
+
+  .arrow,
+  .path {
+    opacity: 0;
+    transition: opacity 120ms var(--ease-exit);
+  }
+
+  .sling[data-aiming] :is(.arrow, .path) {
+    opacity: 1;
+    transition-timing-function: var(--ease-enter);
+  }
+
+  .knob {
     position: absolute;
     inset-block-start: 0;
     inset-inline-start: 0;
-    z-index: 2;
-    inline-size: 64px;
-    block-size: 64px;
+    inline-size: var(--knob-size);
+    pointer-events: auto;
+    block-size: var(--knob-size);
     margin: 0;
     padding: 0;
     border: 0;
@@ -43,7 +130,7 @@
       box-shadow: inset 0 0 0 9px color-mix(in oklch, var(--night) 55%, transparent);
     }
 
-    &[data-dragging] {
+    &[data-aiming] {
       cursor: grabbing;
     }
 

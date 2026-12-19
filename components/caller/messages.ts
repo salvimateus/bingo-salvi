@@ -1,36 +1,44 @@
 import type { WinLine } from '@/lib/bingo';
 import { COLUMN_LETTERS } from '@/lib/bingo';
 
-export interface CallerConfirmMessages {
-  readonly button: string;
-  readonly title: string;
-  readonly confirm: string;
-}
-
 export const CALLER_MESSAGES = {
   pageTitle: 'Sorteio',
-  pageDescription: 'Sorteador do Bingo de Natal: gire o globo, solte a bola e confira as cartelas.',
+  pageDescription: 'Sorteador do Bingo de Natal: lance o globo, sorteie a bola e confira as cartelas.',
   heading: 'Sorteio',
-  stageLabel: 'Globo do sorteio',
+
+  machine: {
+    canvasLabel: (count: number) => (count === 1 ? 'Globo do bingo com 1 bola' : `Globo do bingo com ${count} bolas`),
+    slingLabel: 'Estilingue: puxe para o lado e solte para girar o globo',
+    slingKeys:
+      'Use as setas para cima e para baixo para escolher o sentido e a força. As setas para a esquerda e para a direita puxam para o centro ou para fora. Enter solta e Esc cancela.',
+    loading: 'Carregando o globo',
+    aimHint: 'Puxe e solte',
+    aimStrength: (percent: number) => `Força ${percent}%`,
+    clockwise: 'Sentido horário',
+    counterclockwise: 'Sentido anti-horário',
+    spinning: (seconds: number) => `Sorteando em ${seconds}`,
+    releasing: 'Soltando…',
+  },
 
   sound: {
     on: 'Som ligado',
     off: 'Som desligado',
   },
 
-  release: 'Soltar bola',
-  autoTurn: 'Girar sozinho',
+  draw: 'Sortear',
   gameOver: 'Fim do jogo',
-  hint: {
-    turns: 'Gire a manivela 2 voltas para soltar a bola.',
-    ready: 'Pronto! Toque em Soltar bola.',
-    busy: 'Sorteando…',
+  status: {
+    idle: 'Puxe o estilingue e solte, ou toque em Sortear.',
+    aiming: 'Solte para girar o globo.',
+    spinning: (seconds: number) => `Sorteando em ${seconds}…`,
+    releasing: 'Soltando a bola…',
+    presenting: 'A bola está saindo…',
     gameOver: 'Todas as 75 bolas foram sorteadas.',
   },
 
   display: {
     label: 'Bola sorteada',
-    empty: 'Gire a manivela e solte uma bola',
+    empty: 'Puxe o estilingue ou toque em Sortear',
     announce: (ball: string) => `Bola sorteada: ${ball}`,
     announceFinal: (ball: string) => `Bola sorteada: ${ball}. Fim do jogo.`,
   },
