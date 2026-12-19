@@ -1,0 +1,325 @@
+@layer reset, base, components, utilities;
+
+@layer reset {
+  :where(*, *::before, *::after) {
+    box-sizing: border-box;
+  }
+
+  :where(html) {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    hanging-punctuation: first last;
+  }
+
+  :where(body, h1, h2, h3, h4, p, figure, blockquote, dl, dd, ul, ol) {
+    margin: 0;
+  }
+
+  :where(ul, ol)[role="list"] {
+    list-style: none;
+    padding: 0;
+  }
+
+  :where(img, svg, video, canvas) {
+    display: block;
+    max-inline-size: 100%;
+  }
+
+  :where(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+  }
+
+  :where(button) {
+    cursor: pointer;
+  }
+
+  :where(h1, h2, h3, h4) {
+    text-wrap: balance;
+    line-height: 1.15;
+  }
+
+  :where(p) {
+    text-wrap: pretty;
+  }
+
+  :where(dialog) {
+    padding: 0;
+    border: 0;
+    color: inherit;
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+
+    /* user palette: #799351 #A1DD70 #F6EEC9 #EE4E4E */
+    --olive: oklch(0.627 0.096 126.6);
+    --leaf: oklch(0.833 0.153 132.6);
+    --cream: oklch(0.946 0.049 97.1);
+    --berry: oklch(0.647 0.197 24.5);
+    --deep-red: oklch(0.423 0.15 23.7);
+    --pine: oklch(0.28 0.037 150.1);
+    --night: oklch(0.241 0.031 158.6);
+    --forest: oklch(0.323 0.049 154);
+    --gold: oklch(0.809 0.138 85.2);
+    --gold-text: oklch(0.41 0.09 75);
+    --snow: oklch(0.982 0.023 90.7);
+    --ink: oklch(0.2 0.025 150);
+
+    --bg: var(--cream);
+    --surface: var(--snow);
+    --text: var(--pine);
+    --text-muted: color-mix(in oklch, var(--pine) 88%, var(--cream));
+    --text-accent: var(--deep-red);
+    --border-soft: color-mix(in oklch, var(--pine) 16%, transparent);
+
+    --primary: var(--deep-red);
+    --on-primary: var(--cream);
+    --primary-border: var(--deep-red);
+    --secondary: var(--pine);
+    --on-secondary: var(--cream);
+
+    /* gold on cream is 1.6:1, so light mode rings with the dark gold */
+    --focus: var(--gold-text);
+
+    --cell-marked-bg: var(--deep-red);
+    --cell-marked-text: var(--cream);
+    --line-win: var(--gold);
+
+    --col-b: #ee4e4e;
+    --col-i: #f0bb3b;
+    --col-n: #bde4f4;
+    --col-g: #a1dd70;
+    --col-o: #2f7d4a;
+    --on-col: var(--ink);
+    --on-col-o: #fff;
+
+    --stage-bg: var(--night);
+    --ring: var(--berry);
+    --ring-alt: var(--cream);
+    --ball-label: var(--snow);
+    --ball-text: var(--pine);
+    --snowflake: oklch(0.62 0.05 150 / 0.45);
+    --drift: oklch(0.995 0.008 240);
+    --drift-shade: oklch(0.9 0.03 235);
+    --backdrop: oklch(0.2 0.03 155 / 0.62);
+
+    --radius-sm: 0.5rem;
+    --radius: 0.875rem;
+    --radius-lg: 1.25rem;
+    --shadow-soft: 0 0.125rem 0.5rem oklch(0.28 0.037 150.1 / 0.08), 0 0.5rem 1.5rem oklch(0.28 0.037 150.1 / 0.08);
+
+    --step--1: 0.875rem;
+    --step-0: 1rem;
+    --step-1: 1.125rem;
+    --step-2: clamp(1.25rem, 1.1rem + 0.8vw, 1.5rem);
+    --step-3: clamp(1.5rem, 1.25rem + 1.4vw, 2rem);
+    --step-4: clamp(2rem, 1.5rem + 2.6vw, 2.75rem);
+
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+
+    --gutter: 1rem;
+    --snowbank-room: 3rem;
+
+    --ease-enter: cubic-bezier(0, 0, 0.2, 1);
+    --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+    --ease-state: cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: var(--night);
+      --surface: var(--forest);
+      --text: var(--cream);
+      --text-muted: color-mix(in oklch, var(--cream) 90%, var(--night));
+      --text-accent: var(--leaf);
+      --border-soft: color-mix(in oklch, var(--cream) 18%, transparent);
+      --gold-text: oklch(0.85 0.125 87);
+      --primary-border: var(--gold);
+      --secondary: var(--leaf);
+      --on-secondary: var(--night);
+      --focus: var(--gold);
+      --snowflake: oklch(0.982 0.023 90.7 / 0.85);
+      --drift: oklch(0.93 0.015 240);
+      --drift-shade: oklch(0.74 0.035 240);
+      --backdrop: oklch(0.12 0.02 155 / 0.72);
+      --shadow-soft: 0 0.125rem 0.5rem oklch(0 0 0 / 0.25), 0 0.5rem 1.5rem oklch(0 0 0 / 0.25);
+    }
+  }
+
+  html {
+    /* The root background paints the canvas, so the fixed snow (z-index: -1) stays visible above it. */
+    background:
+      radial-gradient(120% 60% at 50% -10%, color-mix(in oklch, var(--leaf) 18%, transparent), transparent 70%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui), system-ui, sans-serif;
+    font-size: 100%;
+    line-height: 1.5;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-block-size: 100svh;
+    font-size: var(--step-0);
+    overflow-x: clip;
+  }
+
+  :where(h1, h2, h3) {
+    color: var(--text-accent);
+  }
+
+  :where(h1) {
+    font-family: var(--font-title), var(--font-ui), cursive;
+    font-weight: 700;
+    font-size: var(--step-4);
+  }
+
+  :where(h2) {
+    font-size: var(--step-2);
+    font-weight: 700;
+  }
+
+  :where(a) {
+    color: var(--text-accent);
+    text-underline-offset: 0.2em;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in oklch, var(--gold) 55%, transparent);
+  }
+}
+
+@layer components {
+  .page {
+    inline-size: 100%;
+    max-inline-size: 30rem;
+    margin-inline: auto;
+    padding-block-start: max(var(--space-4), env(safe-area-inset-top));
+    padding-block-end: calc(var(--snowbank-room) + env(safe-area-inset-bottom));
+    padding-inline-start: max(var(--gutter), env(safe-area-inset-left));
+    padding-inline-end: max(var(--gutter), env(safe-area-inset-right));
+  }
+
+  .surface {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .btn {
+    --btn-bg: var(--surface);
+    --btn-fg: var(--text);
+    --btn-border: var(--border-soft);
+
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+    padding: var(--space-2) var(--space-4);
+    border: 2px solid var(--btn-border);
+    border-radius: 999px;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    font-family: var(--font-ui), system-ui, sans-serif;
+    font-size: var(--step-0);
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    touch-action: manipulation;
+    user-select: none;
+    transition:
+      transform 160ms var(--ease-state),
+      background-color 80ms var(--ease-state),
+      opacity 80ms var(--ease-state);
+
+    &:active:not(:disabled, [aria-disabled="true"]) {
+      transform: translateY(1px) scale(0.98);
+      transition-duration: 60ms;
+    }
+
+    &:is(:disabled, [aria-disabled="true"]) {
+      cursor: not-allowed;
+      opacity: 0.55;
+      border-style: dashed;
+      filter: saturate(0.4);
+    }
+  }
+
+  .btn-primary {
+    --btn-bg: var(--primary);
+    --btn-fg: var(--on-primary);
+    --btn-border: var(--primary-border);
+  }
+
+  .btn-secondary {
+    --btn-bg: var(--secondary);
+    --btn-fg: var(--on-secondary);
+    --btn-border: var(--secondary);
+  }
+
+  .btn-ghost {
+    --btn-bg: transparent;
+    --btn-fg: var(--text);
+    --btn-border: color-mix(in oklch, var(--text) 35%, transparent);
+  }
+
+  @media (hover: hover) {
+    .btn:hover:not(:disabled, [aria-disabled="true"]) {
+      background: color-mix(in oklch, var(--btn-bg), var(--btn-fg) 10%);
+    }
+
+    .btn-ghost:hover:not(:disabled, [aria-disabled="true"]) {
+      background: color-mix(in oklch, var(--text) 8%, transparent);
+    }
+  }
+
+  .btn-sm {
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-3);
+    font-size: var(--step--1);
+  }
+}
+
+@layer utilities {
+  .visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,11 @@
+@layer components {
+  .snow {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    z-index: -1;
+    inline-size: 100%;
+    block-size: 100lvh;
+    pointer-events: none;
+  }
+}

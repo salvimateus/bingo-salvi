@@ -1,0 +1,197 @@
+@layer components {
+  .wrap {
+    container: bingo-grid / inline-size;
+    inline-size: 100%;
+  }
+
+  .wrap[data-variant="check"] {
+    max-inline-size: 22rem;
+    margin-inline: auto;
+  }
+
+  .grid {
+    --gap: clamp(0.25rem, 1.6cqi, 0.5rem);
+
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--gap);
+  }
+
+  .head {
+    display: grid;
+    place-items: center;
+    block-size: clamp(1.75rem, 10cqi, 2.5rem);
+    border-radius: var(--radius-sm) var(--radius-sm) 0.25rem 0.25rem;
+    background: var(--col);
+    color: var(--on-col);
+    font-family: var(--font-ui), system-ui, sans-serif;
+    font-size: clamp(1.1rem, 7cqi, 1.6rem);
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .colB {
+    --col: var(--col-b);
+  }
+
+  .colI {
+    --col: var(--col-i);
+  }
+
+  .colN {
+    --col: var(--col-n);
+  }
+
+  .colG {
+    --col: var(--col-g);
+  }
+
+  .colO {
+    --col: var(--col-o);
+    color: var(--on-col-o);
+  }
+
+  .cell {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    padding: 0;
+    border: 2px solid var(--border-soft);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font-ui), system-ui, sans-serif;
+    font-size: clamp(1.1rem, 8cqi, 2rem);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition:
+      transform 160ms var(--ease-state),
+      background-color 80ms var(--ease-state),
+      color 80ms var(--ease-state);
+  }
+
+  button.cell:active {
+    transform: scale(0.95);
+    transition-duration: 60ms;
+  }
+
+  @media (hover: hover) {
+    button.cell:not([data-marked]):hover {
+      background: color-mix(in oklch, var(--surface), var(--text) 7%);
+    }
+  }
+
+  .cell[data-marked] {
+    border-color: var(--cell-marked-bg);
+    background: var(--cell-marked-bg);
+    color: var(--cell-marked-text);
+    box-shadow: inset 0 0 0 2px var(--gold);
+  }
+
+  .cell[data-win] {
+    border-color: var(--line-win);
+    box-shadow:
+      inset 0 0 0 3px var(--line-win),
+      0 0 0 2px var(--line-win);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: calc(var(--radius) + 4px);
+      box-shadow: 0 0 0.9rem 0.15rem var(--line-win);
+      opacity: 0.35;
+      pointer-events: none;
+      animation: win-glow 1.6s var(--ease-state) infinite alternate;
+    }
+  }
+
+  .number {
+    position: relative;
+    z-index: 1;
+  }
+
+  .free {
+    gap: 0.1rem;
+    align-content: center;
+    background: var(--cell-marked-bg);
+    border-color: var(--cell-marked-bg);
+    color: var(--cell-marked-text);
+  }
+
+  .star {
+    color: var(--gold);
+    font-size: clamp(1rem, 7cqi, 1.6rem);
+    line-height: 1;
+  }
+
+  .freeLabel {
+    font-size: clamp(0.6rem, 3.2cqi, 0.85rem);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  .stamp {
+    position: absolute;
+    inset: 12%;
+    border: 3px solid var(--gold);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    animation: stamp 420ms var(--ease-spring) both;
+  }
+
+  .wrap[data-variant="check"] .cell {
+    font-size: clamp(0.95rem, 6.5cqi, 1.5rem);
+    border-radius: var(--radius-sm);
+  }
+
+  .wrap[data-variant="check"] .head {
+    font-size: clamp(1rem, 6cqi, 1.35rem);
+  }
+
+  @keyframes stamp {
+    0% {
+      opacity: 0.9;
+      transform: scale(1.7) rotate(-12deg);
+    }
+
+    60% {
+      opacity: 1;
+      transform: scale(0.95) rotate(0deg);
+    }
+
+    100% {
+      opacity: 0;
+      transform: scale(1.1);
+    }
+  }
+
+  @keyframes win-glow {
+    from {
+      opacity: 0.2;
+    }
+
+    to {
+      opacity: 0.7;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stamp {
+      display: none;
+    }
+
+    .cell[data-win]::after {
+      animation: none;
+    }
+  }
+}

@@ -1,0 +1,103 @@
+@layer components {
+  .dialog {
+    inline-size: min(26rem, calc(100% - 2 * var(--gutter)));
+    max-block-size: calc(100svh - 2rem);
+    margin: auto;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-soft);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-soft);
+    overflow: auto;
+    overscroll-behavior: contain;
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 280ms var(--ease-enter),
+      transform 280ms var(--ease-enter),
+      overlay 280ms allow-discrete,
+      display 280ms allow-discrete;
+
+    &:not([open]) {
+      opacity: 0;
+      transform: translateY(0.5rem) scale(0.98);
+      transition-duration: 180ms;
+      transition-timing-function: var(--ease-exit);
+    }
+
+    &::backdrop {
+      background: var(--backdrop);
+      opacity: 1;
+      transition:
+        opacity 280ms var(--ease-enter),
+        overlay 280ms allow-discrete,
+        display 280ms allow-discrete;
+    }
+
+    &:not([open])::backdrop {
+      opacity: 0;
+      transition-duration: 180ms;
+    }
+  }
+
+  @starting-style {
+    .dialog[open] {
+      opacity: 0;
+      transform: translateY(0.75rem) scale(0.96);
+    }
+
+    .dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  .panel {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-5) var(--space-4);
+  }
+
+  .title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--step-2);
+    color: var(--text);
+  }
+
+  .icon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: var(--step-0);
+    font-weight: 700;
+  }
+
+  .description {
+    color: var(--text-muted);
+    font-size: var(--step-0);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2) var(--space-3);
+
+    & > :global(.btn) {
+      flex: 1 1 8rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dialog,
+    .dialog::backdrop {
+      transition: none;
+    }
+  }
+}

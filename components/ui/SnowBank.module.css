@@ -1,0 +1,28 @@
+@layer components {
+  .bank {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: -1;
+    block-size: calc(clamp(2rem, 7vw, 3.25rem) + env(safe-area-inset-bottom));
+    padding-block-end: env(safe-area-inset-bottom);
+    background: linear-gradient(var(--drift), var(--drift)) bottom / 100% calc(env(safe-area-inset-bottom) + 1px) no-repeat;
+    pointer-events: none;
+  }
+
+  .svg {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .back {
+    fill: var(--drift-shade);
+  }
+
+  .front {
+    fill: var(--drift);
+    stroke: var(--drift-shade);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+}

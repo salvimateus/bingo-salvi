@@ -2,7 +2,7 @@
   "$schema": "https://cdn.jsdelivr.net/npm/crumbs.rag@0.4/schemas/crumbsrc.schema.json",
   "version": 1,
   "crumbs": "^0.4.31",
-  "summary": "Christmas bingo web app: Next.js App Router static export (Vercel), matter.js bingo cage physics, localStorage state; routes / (player card) and /sortear (caller).",
+  "summary": "Christmas bingo: Next.js static export on Vercel, matter.js cage physics, localStorage state; routes / (player card) and /sortear (caller).",
   "profile": "code",
   "sharing": {
     "mode": "git"
