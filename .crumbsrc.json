@@ -11,12 +11,12 @@
     "provider": "voyage"
   },
   "enrichment": {
-    "summaries": true
+    "summaries": false
   },
   "graph": {
     "trace": {
       "curation": {
-        "enabled": true
+        "enabled": false
       }
     }
   },
@@ -44,12 +44,12 @@
   ],
   "retrieval": {
     "llmSplit": {
-      "enabled": true
+      "enabled": false
     }
   },
   "guidance": {
     "llmSelect": {
-      "enabled": true
+      "enabled": false
     }
   }
 }
