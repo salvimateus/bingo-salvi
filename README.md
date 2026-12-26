@@ -190,6 +190,7 @@ The schema version is part of the key, so a breaking change uses a new key. The 
 | Next.js (App Router, static export) | 16.5.2 |
 | React and React DOM | 19.3.1 |
 | matter-js | 0.20.0 |
+| @vercel/analytics | 2.0.1 |
 | TypeScript | 6.0.3 |
 | Vitest | 5.1.2 |
 | ESLint and eslint-config-next | 9.39.5 and 16.5.0 |
@@ -219,7 +220,7 @@ await __bingo.drawMany(75) // draws 75 balls with short spins and returns the dr
 
 ## Deploy
 
-The app is a static site. `next.config.ts` sets `output: 'export'`, `trailingSlash: true` and unoptimized images, so `pnpm build` writes plain HTML, CSS and JS to `out/`. The live version runs on Vercel, with the headers `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer` from `vercel.json`. Any static host can serve the `out/` folder.
+The app is a static site. `next.config.ts` sets `output: 'export'`, `trailingSlash: true` and unoptimized images, so `pnpm build` writes plain HTML, CSS and JS to `out/`. The live version runs on Vercel, with the headers `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer` from `vercel.json`. Any static host can serve the `out/` folder. On Vercel, Vercel Web Analytics counts the page views with no cookie.
 
 ## Project structure
 

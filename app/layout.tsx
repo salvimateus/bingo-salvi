@@ -1,5 +1,6 @@
 // globals.css first: it declares the cascade layer order before any CSS module.
 import './globals.css';
+import { Analytics } from '@vercel/analytics/next';
 import type { Metadata, Viewport } from 'next';
 import { Fredoka, Mountains_of_Christmas } from 'next/font/google';
 import type { ReactNode } from 'react';
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Snowfall />
         {children}
         <SnowBank />
+        <Analytics />
       </body>
     </html>
   );
