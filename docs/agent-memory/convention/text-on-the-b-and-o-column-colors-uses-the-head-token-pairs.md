@@ -6,14 +6,14 @@ status: active
 confidence: verified
 anchors:
   - ref: file:app/globals.css
-    hash: ebaf3fc7
+    hash: a7752e1a
   - ref: file:lib/physics/theme-colors.ts
     hash: 9ff0532c
 supersedes: []
 author: agent
 reviewed: false
 created: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-26
 tags: []
 ---
 

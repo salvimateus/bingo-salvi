@@ -6,17 +6,17 @@ status: active
 confidence: observed
 anchors:
   - ref: file:lib/stores.ts
-    hash: 90dbc14e
+    hash: 8ac29993
 supersedes: []
 author: agent
 reviewed: false
 created: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-26
 tags: []
 ---
 
 ## Context
-Player and caller state live only in localStorage (`bingo-natal:player:v1`, `bingo-natal:caller:v1`, `bingo-natal:prefs:v1`).
+Player and caller state live only in localStorage (`bingo-natal:player:v2`, `bingo-natal:caller:v1`, `bingo-natal:prefs:v1`).
 
 ## Finding
 A breaking change of a stored format gets a new key (`:v2`); the data has no version field. The parsers clean bad data and do not migrate it.

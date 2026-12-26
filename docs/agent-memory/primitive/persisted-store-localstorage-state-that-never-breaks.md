@@ -10,12 +10,12 @@ anchors:
   - ref: sym:hooks/use-persisted-store.ts#usePersistedStore
     hash: b48f2e56
   - ref: file:lib/stores.ts
-    hash: 90dbc14e
+    hash: 8ac29993
 supersedes: []
 author: agent
 reviewed: false
 created: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-26
 tags: []
 ---
 
