@@ -43,7 +43,11 @@ export interface CageSim {
   readonly finPresent: readonly boolean[];
   /** Balls that left the ring and were put back inside. */
   readonly leaks: number;
-  /** Idempotent diff: removes missing numbers, adds new ones. Ignores the exiting ball. */
+  /**
+   * Idempotent diff: removes missing numbers and adds new ones. One new number moves no other ball. More than one is a
+   * refill: the cage empties, an open gate closes, and every ball is placed again. A wanted number that is still in the
+   * exit tube goes back after its presentation.
+   */
   setAvailable(numbers: readonly number[], placement: 'settled' | 'drop'): void;
   /** False if the gate is already open, a ball is exiting, or the cage is empty. */
   openGate(): boolean;
@@ -235,11 +239,15 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
 
   const balls = new Map<number, BallRecord>();
   let exiting: (BallRecord & { elapsed: number }) | null = null;
+  // set when the exiting number is wanted again (a new game from another tab)
+  let returning: 'settled' | 'drop' | null = null;
   let phase: SimPhase = 'idle';
   let gateOpen = false;
   let gateElapsed = 0;
   let kicks = 0;
   let restCount = 0;
+  // number of a ball that was added alone: it must lie still before the sim rests
+  let dropped = 0;
   let leaks = 0;
   let lastAngle = 0;
   let destroyed = false;
@@ -342,11 +350,31 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
     balls.delete(n);
   }
 
+  function placeBalls(numbers: readonly number[], placement: 'settled' | 'drop'): void {
+    if (numbers.length === 1) dropped = numbers[0];
+    let pts = cryptoShuffle(freePoints(), random);
+    if (placement === 'settled') pts = pts.sort((a, b) => along(b) - along(a)).slice(0, numbers.length);
+    pts = cryptoShuffle(pts, random);
+    const jitter = placement === 'settled' ? 1 : t.ball.spawnJitter;
+    // shuffled, so the creation order (matter-js resolves pairs by body id) never follows the numbers
+    cryptoShuffle(numbers, random).forEach((n, i) => {
+      const base = pts[i] ?? fromAxes(-R * 0.3, (random() - 0.5) * R);
+      addBall(n, { x: base.x + (random() - 0.5) * jitter, y: base.y + (random() - 0.5) * jitter });
+    });
+  }
+
+  /** Puts an escaped ball back at the inner wall at the same angle, without its outward speed. */
   function rescue(body: Matter.Body): void {
     leaks++;
-    const p = fromAxes(R * 0.5, (random() - 0.5) * 80);
-    Body.setPosition(body, p);
-    Body.setVelocity(body, { x: 0, y: 0 });
+    const dx = body.position.x - cx;
+    const dy = body.position.y - cy;
+    const d = Math.hypot(dx, dy);
+    const ux = dx / d;
+    const uy = dy / d;
+    const v = Body.getVelocity(body);
+    const outward = Math.max(0, v.x * ux + v.y * uy);
+    Body.setPosition(body, { x: cx + ux * (R - r), y: cy + uy * (R - r) });
+    Body.setVelocity(body, { x: v.x - outward * ux, y: v.y - outward * uy });
   }
 
   function kick(level: number): void {
@@ -416,6 +444,14 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
           iy += Math.sin(a) * m;
         }
       }
+      // a jet never pushes a ball into the ring: near the wall its outward part turns inward
+      if (dist > R - r - tb.wallGuard) {
+        const out = (ix * dx + iy * dy) / dist;
+        if (out > 0) {
+          ix -= (2 * out * dx) / dist;
+          iy -= (2 * out * dy) / dist;
+        }
+      }
       if (ix === 0 && iy === 0) continue;
       const mag = Math.hypot(ix, iy);
       if (mag > tb.maxImpulse) {
@@ -468,22 +504,21 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
       if (destroyed) return;
       const wanted = new Set(numbers);
       for (const n of [...balls.keys()]) if (!wanted.has(n)) removeBall(n);
-      const toAdd = [...wanted].filter((n) => !balls.has(n) && n !== exiting?.view.number);
-      if (toAdd.length) {
-        let pts = cryptoShuffle(freePoints(), random);
-        if (placement === 'settled') pts = pts.sort((a, b) => along(b) - along(a)).slice(0, toAdd.length);
-        pts = cryptoShuffle(pts, random);
-        const jitter = placement === 'settled' ? 1 : t.ball.spawnJitter;
-        toAdd.forEach((n, i) => {
-          const base = pts[i] ?? fromAxes(-R * 0.3, (random() - 0.5) * R);
-          addBall(n, { x: base.x + (random() - 0.5) * jitter, y: base.y + (random() - 0.5) * jitter });
-        });
+      const out = exiting?.view.number;
+      returning = out !== undefined && wanted.has(out) ? placement : null;
+      let toAdd = [...wanted].filter((n) => !balls.has(n) && n !== out);
+      // A refill (new game) empties the cage, so the balls that had stayed get no head start.
+      if (toAdd.length > 1) {
+        for (const n of [...balls.keys()]) removeBall(n);
+        toAdd = [...wanted].filter((n) => n !== out);
       }
+      // the gate closes with no exit when the cage empties, also for a refill
       if (balls.size === 0 && gateOpen) {
         gateOpen = false;
         phase = exiting ? 'exiting' : 'idle';
         syncGate(lastAngle);
       }
+      if (toAdd.length) placeBalls(toAdd, placement);
       restCount = 0;
     },
 
@@ -533,12 +568,17 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
 
       // 4. speed limit, 5. exit, 6. rescue
       let moving = 0;
+      let falling = false;
+      if (moved) dropped = 0; // the spin moves the whole pile
       let winner: BallRecord | null = null;
       let winnerAlong = -Infinity;
       for (const rec of balls.values()) {
         const b = rec.body;
         if (b.speed > t.ball.maxSpeed) Body.setSpeed(b, t.ball.maxSpeed);
-        if (b.speed > t.rest.speed) moving++;
+        if (b.speed > t.rest.speed) {
+          moving++;
+          if (rec.view.number === dropped) falling = true;
+        }
         const a = along(b.position);
         const c = Math.abs(across(b.position));
         if (gateOpen && a > exitAlong && c < tubeAcross) {
@@ -576,12 +616,15 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
           Composite.remove(world, b);
           exiting = null;
           phase = 'idle';
+          if (returning) placeBalls([presented.n], returning);
+          returning = null;
         }
       }
 
       // 8. rest counter
-      // a single settling ball (a solver pop in the heap) does not keep the loop awake
-      const still = !moved && !gateOpen && !exiting && moving <= t.rest.maxMoving;
+      // a few solver pops in the heap do not keep the loop awake, but a ball that just dropped in does: in free fall
+      // it cannot stay slow for `rest.steps`
+      const still = !moved && !gateOpen && !exiting && !falling && moving <= t.rest.maxMoving;
       restCount = still ? restCount + 1 : 0;
 
       for (const rec of balls.values()) snapshotCur(rec);

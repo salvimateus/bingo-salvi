@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../random';
-import { createCageSim } from './cage-sim';
+import { createCageSim, finGeometry, type BallView, type CageSim } from './cage-sim';
 import { createCrank, isCrankIdle, launch, spinProgress, stepCrank } from './crank';
 import { wrapPi } from './gate';
 import { TUNE, type Tune } from './tune';
@@ -121,6 +121,64 @@ function mixSummary(tune: Tune, strength: number): MixResult {
   };
 }
 
+/** A settled cage and the slingshot draw flow: the gate opens late in the spin after a hidden delay. */
+function startGame(seed: number, numbers: readonly number[]) {
+  const random = mulberry32(seed);
+  const exits: number[] = [];
+  const presented: number[] = [];
+  const sim = createCageSim(TUNE, random, {
+    onExit: (n) => exits.push(n),
+    onPresented: (n) => presented.push(n),
+  });
+  const crank = createCrank();
+  let available = [...numbers];
+  let steps = 0;
+  const step = () => {
+    stepCrank(crank, DT, TUNE.sling);
+    sim.step(STEP_MS, crank.angle);
+    steps++;
+  };
+  sim.setAvailable(available, 'settled');
+  for (let i = 0; i < MAX_SETTLE_SEC / DT && !sim.isAtRest(); i++) step();
+
+  /** One draw, up to the presentation of the ball. */
+  const draw = () => {
+    launch(crank, random(), random() < 0.5 ? 1 : -1, TUNE.sling);
+    const jitterSteps = Math.floor((random() * TUNE.draw.releaseJitterSec) / DT);
+    while (spinProgress(crank) < TUNE.draw.releaseAt) step();
+    for (let i = 0; i < jitterSteps; i++) step();
+
+    const before = exits.length;
+    expect(sim.openGate()).toBe(true);
+    expect(sim.openGate()).toBe(false);
+    let waited = 0;
+    while (exits.length === before && waited < MAX_DRAW_MS + 1000) {
+      step();
+      waited += STEP_MS;
+    }
+    expect(exits.length).toBe(before + 1);
+    const n = exits[exits.length - 1];
+    expect(available).toContain(n);
+    available = available.filter((x) => x !== n);
+    sim.setAvailable(available, 'drop');
+
+    while (sim.phase !== 'idle') step();
+    expect(presented[presented.length - 1]).toBe(n);
+    expect(exits.length).toBe(before + 1);
+    return { n, waited };
+  };
+
+  return { sim, exits, draw, step, steps: () => steps, available: () => available };
+}
+
+const ALL_NUMBERS = Array.from({ length: 75 }, (_, i) => i + 1);
+
+const positions = (sim: CageSim) => {
+  const out = new Map<number, string>();
+  sim.forEachBall((b) => out.set(b.number, `${b.x},${b.y}`));
+  return out;
+};
+
 describe('cage sim', () => {
   it('mixes the balls with every slingshot strength, and rests soon after the stop', { timeout: 60_000 }, () => {
     const results = [0, 0.5, 1].map((strength) => ({ strength, ...mixSummary(TUNE, strength) }));
@@ -130,68 +188,115 @@ describe('cage sim', () => {
         .join('; ')}`,
     );
     for (const r of results) {
-      expect(r.rho).toBeLessThan(0.3);
+      expect(r.rho).toBeLessThan(0.2);
       expect(r.pinned).toBeLessThan(0.15);
       expect(r.restSec).toBeLessThan(MAX_REST_AFTER_STOP_SEC);
     }
   });
 
-  it('draws a full game of 75 unique balls, one exit per gate opening', { timeout: 60_000 }, () => {
-    const random = mulberry32(20261219);
-    const exits: number[] = [];
-    const presented: number[] = [];
-    const sim = createCageSim(TUNE, random, {
-      onExit: (n) => exits.push(n),
-      onPresented: (n) => presented.push(n),
-    });
-    const crank = createCrank();
-    let available = Array.from({ length: 75 }, (_, i) => i + 1);
-    sim.setAvailable(available, 'settled');
+  it('moves the whole set on a refill, and no other ball when one ball returns', () => {
+    const { sim, exits, draw, step, available } = startGame(7, ALL_NUMBERS);
+    draw();
+    draw();
+    const before = positions(sim);
+    sim.setAvailable([...available(), exits[1]], 'drop');
+    const undone = positions(sim);
+    expect(undone.size).toBe(before.size + 1);
+    for (const [n, at] of before) expect(undone.get(n)).toBe(at);
 
-    let steps = 0;
-    const t0 = performance.now();
-    const step = () => {
-      stepCrank(crank, DT, TUNE.sling);
-      sim.step(STEP_MS, crank.angle);
-      steps++;
+    // a new game while the gate is open: the draw is dropped and every ball is placed again
+    expect(sim.openGate()).toBe(true);
+    sim.setAvailable([], 'drop');
+    sim.setAvailable(ALL_NUMBERS.slice(0, 40), 'drop');
+    expect(sim.gateOpen).toBe(false);
+    const stayed = positions(sim);
+    expect(sim.openGate()).toBe(true);
+    sim.setAvailable(ALL_NUMBERS, 'drop');
+    expect(sim.gateOpen).toBe(false);
+    expect(sim.phase).toBe('idle');
+    const refilled = positions(sim);
+    expect(refilled.size).toBe(75);
+    for (const [n, at] of stayed) expect(refilled.get(n)).not.toBe(at);
+
+    // a new game while a ball is still in the tube: it goes back once, after its presentation
+    const count = exits.length;
+    expect(sim.openGate()).toBe(true);
+    for (let i = 0; i < MAX_DRAW_MS / STEP_MS && exits.length === count; i++) step();
+    expect(sim.phase).toBe('exiting');
+    sim.setAvailable(ALL_NUMBERS, 'drop');
+    expect(positions(sim).size).toBe(75);
+    while (sim.phase !== 'idle') step();
+    let balls = 0;
+    sim.forEachBall((_, exiting) => {
+      expect(exiting).toBe(false);
+      balls++;
+    });
+    expect(balls).toBe(75);
+    sim.destroy();
+  });
+
+  it('does not rest while a returned ball is still in the air', () => {
+    const r = TUNE.ball.radius;
+    const gap = 1.5;
+    const fins = finGeometry(TUNE);
+    /** The ball touches the ring, a fin or another ball; the cage angle is 0. */
+    const touches = (sim: CageSim, n: number) => {
+      const others: BallView[] = [];
+      let ball: BallView | undefined;
+      sim.forEachBall((b) => (b.number === n ? (ball = b) : others.push(b)));
+      if (!ball) return false;
+      const { x, y } = ball;
+      if (Math.hypot(x - cx, y - cy) >= radius - r - gap) return true;
+      const onFin = fins.offsets.some((a) => {
+        const along = (x - cx) * Math.cos(a) + (y - cy) * Math.sin(a);
+        const proj = Math.min(radius, Math.max(radius - TUNE.cage.finLength, along));
+        const dist = Math.hypot(x - cx - Math.cos(a) * proj, y - cy - Math.sin(a) * proj);
+        return dist <= r + TUNE.cage.finThickness / 2 + gap;
+      });
+      return onFin || others.some((o) => Math.hypot(x - o.x, y - o.y) <= 2 * r + gap);
     };
 
-    for (let i = 0; i < MAX_SETTLE_SEC / DT && !sim.isAtRest(); i++) step();
+    const floating: number[] = [];
+    for (let seed = 1; seed <= 12; seed++) {
+      const sim = createCageSim(TUNE, mulberry32(seed), { onExit: () => {}, onPresented: () => {} });
+      const settle = () => {
+        for (let i = 0; i < MAX_SETTLE_SEC / DT && !sim.isAtRest(); i++) sim.step(STEP_MS, 0);
+        expect(sim.isAtRest()).toBe(true);
+      };
+      sim.setAvailable(ALL_NUMBERS.slice(1), 'settled');
+      settle();
+      sim.setAvailable(ALL_NUMBERS, 'drop');
+      settle();
+      if (!touches(sim, 1)) floating.push(seed);
+      sim.destroy();
+    }
+    expect(floating).toEqual([]);
+  });
+
+  it('does not read the numbers: reversed numbers give the mirrored draws', () => {
+    const run = (numbers: readonly number[]) => {
+      const game = startGame(11, numbers);
+      return Array.from({ length: 6 }, () => game.draw().n);
+    };
+    const straight = run(ALL_NUMBERS);
+    expect(run([...ALL_NUMBERS].reverse())).toEqual(straight.map((n) => 76 - n));
+  });
+
+  it('draws a full game of 75 unique balls, one exit per gate opening', { timeout: 60_000 }, () => {
+    const t0 = performance.now();
+    const { sim, exits, draw, steps, available } = startGame(20261219, ALL_NUMBERS);
     expect(sim.isAtRest()).toBe(true);
 
     const drawMs: number[] = [];
-    while (available.length > 0) {
-      // The slingshot flow: a launch, then the gate opens late in the spin after a hidden delay.
-      launch(crank, random(), random() < 0.5 ? 1 : -1, TUNE.sling);
-      const jitterSteps = Math.floor((random() * TUNE.draw.releaseJitterSec) / DT);
-      while (spinProgress(crank) < TUNE.draw.releaseAt) step();
-      for (let i = 0; i < jitterSteps; i++) step();
-
-      const before = exits.length;
-      expect(sim.openGate()).toBe(true);
-      expect(sim.openGate()).toBe(false);
-      let waited = 0;
-      while (exits.length === before && waited < MAX_DRAW_MS + 1000) {
-        step();
-        waited += STEP_MS;
-      }
-      expect(exits.length).toBe(before + 1);
-      const n = exits[exits.length - 1];
-      expect(available).toContain(n);
-      drawMs.push(waited);
-      available = available.filter((x) => x !== n);
-      sim.setAvailable(available, 'drop');
-
-      while (sim.phase !== 'idle') step();
-      expect(presented[presented.length - 1]).toBe(n);
-      expect(exits.length).toBe(before + 1);
+    while (available().length > 0) {
+      drawMs.push(draw().waited);
       sim.forEachBall((b, exiting) => {
         expect(exiting).toBe(false);
         expect(Math.hypot(b.x - cx, b.y - cy)).toBeLessThanOrEqual(radius + thickness * 0.5);
       });
     }
 
-    const msPerStep = (performance.now() - t0) / steps;
+    const msPerStep = (performance.now() - t0) / steps();
     let remaining = 0;
     sim.forEachBall(() => remaining++);
     expect(remaining).toBe(0);

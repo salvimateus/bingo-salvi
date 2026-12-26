@@ -474,7 +474,7 @@ export function DrawMachine(props: DrawMachineProps) {
           }
         }
       }
-      // the gate can close with no exit when the parent empties the cage
+      // the gate can close with no exit when the parent empties or refills the cage
       if (phase === 'releasing' && sim.phase === 'idle' && !sim.gateOpen) {
         setPhase('idle');
         setTimer(TIMER_IDLE);
