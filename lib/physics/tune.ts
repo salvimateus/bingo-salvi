@@ -29,7 +29,7 @@ export const TUNE = {
   },
   wall: { friction: 0.08, frictionStatic: 0.1, restitution: 0.3 },
   physics: { stepHz: 120, gravityY: 2.4, positionIterations: 8, velocityIterations: 6, maxFrameMs: 100, maxStepsPerFrame: 4 },
-  rest: { speed: 0.3, maxMoving: 4, steps: 30, calmFrictionAir: 0.03 },
+  rest: { speed: 0.3, maxMoving: 4, steps: 30, calmFrictionAir: 0.03, contactGap: 2 },
   sling: {
     minOmega: 2.6,
     maxOmega: 3.2,

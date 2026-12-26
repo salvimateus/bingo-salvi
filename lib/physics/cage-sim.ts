@@ -246,8 +246,6 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
   let gateElapsed = 0;
   let kicks = 0;
   let restCount = 0;
-  // number of a ball that was added alone: it must lie still before the sim rests
-  let dropped = 0;
   let leaks = 0;
   let lastAngle = 0;
   let destroyed = false;
@@ -294,8 +292,9 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
     }
   }
 
-  function nearFin(p: Point, cageAngle: number): boolean {
-    const clear = r + t.cage.finThickness / 2 + 1;
+  /** Whether a ball at `p` comes closer to a fin than `gap`. */
+  function nearFin(p: Point, cageAngle: number, gap: number): boolean {
+    const clear = r + t.cage.finThickness / 2 + gap;
     const inner = R - t.cage.finLength;
     for (const off of finOffsets) {
       const a = cageAngle + off;
@@ -312,7 +311,7 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
   function freePoints(): Point[] {
     const minDist = r * 2.02;
     return lattice.filter((p) => {
-      if (nearFin(p, lastAngle)) return false;
+      if (nearFin(p, lastAngle, 1)) return false;
       for (const b of balls.values()) {
         if (Math.hypot(b.body.position.x - p.x, b.body.position.y - p.y) < minDist) return false;
       }
@@ -350,8 +349,24 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
     balls.delete(n);
   }
 
+  /** Whether each ball touches the ring, a fin or another ball, within `rest.contactGap`. */
+  function allSupported(): boolean {
+    const gap = t.rest.contactGap;
+    for (const { body } of balls.values()) {
+      const { x, y } = body.position;
+      if (Math.hypot(x - cx, y - cy) >= R - r - gap || nearFin(body.position, lastAngle, gap)) continue;
+      let touching = false;
+      for (const other of balls.values()) {
+        if (other.body === body || Math.hypot(other.body.position.x - x, other.body.position.y - y) > 2 * r + gap) continue;
+        touching = true;
+        break;
+      }
+      if (!touching) return false;
+    }
+    return true;
+  }
+
   function placeBalls(numbers: readonly number[], placement: 'settled' | 'drop'): void {
-    if (numbers.length === 1) dropped = numbers[0];
     let pts = cryptoShuffle(freePoints(), random);
     if (placement === 'settled') pts = pts.sort((a, b) => along(b) - along(a)).slice(0, numbers.length);
     pts = cryptoShuffle(pts, random);
@@ -406,8 +421,9 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
   }
 
   /**
-   * Artificial air jets while the cage turns: random pushes (biased upward) on a few balls, and an inward hop for
-   * balls that ride the wall. Both fade with the spin speed, so a turning cage never keeps its order.
+   * Artificial air jets while the cage turns: each ball gets about `jetRate` random pushes for each second (biased
+   * upward), and a ball that rides the wall gets an inward hop. The jet rate and the hop strength are full from
+   * `fullOmega` up and fade only below it, so the mixing lasts until the cage almost stops.
    */
   function stir(omega: number, dtMs: number): void {
     const tb = t.turbulence;
@@ -568,17 +584,12 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
 
       // 4. speed limit, 5. exit, 6. rescue
       let moving = 0;
-      let falling = false;
-      if (moved) dropped = 0; // the spin moves the whole pile
       let winner: BallRecord | null = null;
       let winnerAlong = -Infinity;
       for (const rec of balls.values()) {
         const b = rec.body;
         if (b.speed > t.ball.maxSpeed) Body.setSpeed(b, t.ball.maxSpeed);
-        if (b.speed > t.rest.speed) {
-          moving++;
-          if (rec.view.number === dropped) falling = true;
-        }
+        if (b.speed > t.rest.speed) moving++;
         const a = along(b.position);
         const c = Math.abs(across(b.position));
         if (gateOpen && a > exitAlong && c < tubeAcross) {
@@ -622,10 +633,11 @@ export function createCageSim(t: Tune, random: RandomFn, ev: CageSimEvents): Cag
       }
 
       // 8. rest counter
-      // a few solver pops in the heap do not keep the loop awake, but a ball that just dropped in does: in free fall
-      // it cannot stay slow for `rest.steps`
-      const still = !moved && !gateOpen && !exiting && !falling && moving <= t.rest.maxMoving;
+      // a few solver pops in the heap do not keep the loop awake
+      const still = !moved && !gateOpen && !exiting && moving <= t.rest.maxMoving;
       restCount = still ? restCount + 1 : 0;
+      // checked once, when the count completes: a moving ball is tolerated, a ball in the air is not
+      if (restCount === t.rest.steps && !allSupported()) restCount = 0;
 
       for (const rec of balls.values()) snapshotCur(rec);
       if (exiting) snapshotCur(exiting);

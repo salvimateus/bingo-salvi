@@ -168,7 +168,35 @@ function startGame(seed: number, numbers: readonly number[]) {
     return { n, waited };
   };
 
-  return { sim, exits, draw, step, steps: () => steps, available: () => available };
+  /** Steps until the spin stops and the sim rests. */
+  const rest = () => {
+    for (let i = 0; i < (2 * MAX_SETTLE_SEC) / DT && !(isCrankIdle(crank) && sim.isAtRest()); i++) step();
+    expect(sim.isAtRest()).toBe(true);
+  };
+
+  return { sim, exits, draw, rest, step, angle: () => crank.angle, steps: () => steps, available: () => available };
+}
+
+/** Balls that show a gap to the ring, to every fin and to every other ball. */
+function ballsInTheAir(sim: CageSim, cageAngle: number): number[] {
+  const gap = 5;
+  const r = TUNE.ball.radius;
+  const fins = finGeometry(TUNE);
+  const balls: BallView[] = [];
+  sim.forEachBall((b) => balls.push(b));
+  return balls
+    .filter(({ number, x, y }) => {
+      if (Math.hypot(x - cx, y - cy) >= radius - r - gap) return false;
+      const onFin = fins.offsets.some((offset) => {
+        const a = cageAngle + offset;
+        const along = (x - cx) * Math.cos(a) + (y - cy) * Math.sin(a);
+        const proj = Math.min(radius, Math.max(radius - TUNE.cage.finLength, along));
+        const dist = Math.hypot(x - cx - Math.cos(a) * proj, y - cy - Math.sin(a) * proj);
+        return dist <= r + TUNE.cage.finThickness / 2 + gap;
+      });
+      return !onFin && !balls.some((o) => o.number !== number && Math.hypot(x - o.x, y - o.y) <= 2 * r + gap);
+    })
+    .map((b) => b.number);
 }
 
 const ALL_NUMBERS = Array.from({ length: 75 }, (_, i) => i + 1);
@@ -236,26 +264,6 @@ describe('cage sim', () => {
   });
 
   it('does not rest while a returned ball is still in the air', () => {
-    const r = TUNE.ball.radius;
-    const gap = 1.5;
-    const fins = finGeometry(TUNE);
-    /** The ball touches the ring, a fin or another ball; the cage angle is 0. */
-    const touches = (sim: CageSim, n: number) => {
-      const others: BallView[] = [];
-      let ball: BallView | undefined;
-      sim.forEachBall((b) => (b.number === n ? (ball = b) : others.push(b)));
-      if (!ball) return false;
-      const { x, y } = ball;
-      if (Math.hypot(x - cx, y - cy) >= radius - r - gap) return true;
-      const onFin = fins.offsets.some((a) => {
-        const along = (x - cx) * Math.cos(a) + (y - cy) * Math.sin(a);
-        const proj = Math.min(radius, Math.max(radius - TUNE.cage.finLength, along));
-        const dist = Math.hypot(x - cx - Math.cos(a) * proj, y - cy - Math.sin(a) * proj);
-        return dist <= r + TUNE.cage.finThickness / 2 + gap;
-      });
-      return onFin || others.some((o) => Math.hypot(x - o.x, y - o.y) <= 2 * r + gap);
-    };
-
     const floating: number[] = [];
     for (let seed = 1; seed <= 12; seed++) {
       const sim = createCageSim(TUNE, mulberry32(seed), { onExit: () => {}, onPresented: () => {} });
@@ -267,8 +275,22 @@ describe('cage sim', () => {
       settle();
       sim.setAvailable(ALL_NUMBERS, 'drop');
       settle();
-      if (!touches(sim, 1)) floating.push(seed);
+      if (ballsInTheAir(sim, 0).length) floating.push(seed);
       sim.destroy();
+    }
+    expect(floating).toEqual([]);
+  });
+
+  it('does not rest with a ball in the air at the end of a draw', { timeout: 60_000 }, () => {
+    const floating: string[] = [];
+    for (const seed of [2, 4]) {
+      const game = startGame(seed, ALL_NUMBERS);
+      for (let d = 1; d <= 30; d++) {
+        game.draw();
+        game.rest();
+        for (const n of ballsInTheAir(game.sim, game.angle())) floating.push(`seed ${seed}, draw ${d}, ball ${n}`);
+      }
+      game.sim.destroy();
     }
     expect(floating).toEqual([]);
   });
