@@ -115,6 +115,24 @@
     }
   }
 
+  /* backwards, not both: a forwards fill would cancel the :active transform */
+  .cell[data-deal] {
+    animation: deal-flip var(--deal-duration) linear var(--deal-delay) backwards;
+
+    /* the card back; ::after is the win glow */
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: 2;
+      inset: -2px;
+      border-radius: inherit;
+      background: var(--card-back);
+      opacity: 0;
+      pointer-events: none;
+      animation: deal-back var(--deal-duration) linear var(--deal-delay) backwards;
+    }
+  }
+
   .number {
     position: relative;
     z-index: 1;
@@ -177,6 +195,38 @@
     }
   }
 
+  @keyframes deal-flip {
+    0% {
+      transform: perspective(30rem) rotateY(0deg);
+      animation-timing-function: var(--ease-exit);
+    }
+
+    50% {
+      transform: perspective(30rem) rotateY(90deg);
+    }
+
+    50.1% {
+      transform: perspective(30rem) rotateY(-90deg);
+      animation-timing-function: var(--ease-spring);
+    }
+
+    100% {
+      transform: perspective(30rem) rotateY(0deg);
+    }
+  }
+
+  @keyframes deal-back {
+    0%,
+    50% {
+      opacity: 1;
+    }
+
+    50.1%,
+    100% {
+      opacity: 0;
+    }
+  }
+
   @keyframes win-glow {
     from {
       opacity: 0.2;
@@ -193,6 +243,12 @@
     }
 
     .cell[data-win]::after {
+      animation: none;
+    }
+
+    /* the global rule shortens the duration but keeps the delay */
+    .cell[data-deal],
+    .cell[data-deal]::before {
       animation: none;
     }
   }

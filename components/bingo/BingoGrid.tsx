@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { BellIcon } from '@/components/ui/BellIcon';
+import { FX } from '@/components/ui/fx-tune';
 import type { Card } from '@/lib/bingo';
 import styles from './BingoGrid.module.css';
 
@@ -17,17 +18,33 @@ export interface BingoGridProps {
   label: string;
   /** `check` is the compact size of the caller dialog. */
   variant?: 'player' | 'check';
+  /** The cells flip from the card back, one diagonal wave from the top left. */
+  dealing?: boolean;
 }
 
 const LETTERS = ['B', 'I', 'N', 'G', 'O'] as const;
-const COLUMN_CLASS = [styles.colB, styles.colI, styles.colN, styles.colG, styles.colO];
+export const COLUMN_CLASS = [styles.colB, styles.colI, styles.colN, styles.colG, styles.colO];
 
 interface Stamp {
   index: number;
   seq: number;
 }
 
-export function BingoGrid({ card, isMarked, onToggle, winningCells, label, variant = 'player' }: BingoGridProps) {
+const dealStyle = (index: number) =>
+  ({
+    '--deal-delay': `${(index % 5) * FX.deal.columnMs + Math.floor(index / 5) * FX.deal.rowMs}ms`,
+    '--deal-duration': `${FX.deal.flipMs}ms`,
+  }) as CSSProperties;
+
+export function BingoGrid({
+  card,
+  isMarked,
+  onToggle,
+  winningCells,
+  label,
+  variant = 'player',
+  dealing = false,
+}: BingoGridProps) {
   // Only the cell that the user just toggled gets the stamp, never a cell that was marked on load.
   const [stamp, setStamp] = useState<Stamp | null>(null);
 
@@ -49,10 +66,17 @@ export function BingoGrid({ card, isMarked, onToggle, winningCells, label, varia
         {card.cells.map((value, index) => {
           const letter = LETTERS[index % 5];
           const win = winningCells?.has(index) ?? false;
+          const deal = dealing ? { 'data-deal': true, style: dealStyle(index) } : undefined;
 
           if (value === null) {
             return (
-              <div key={index} className={`${styles.cell} ${styles.free}`} data-marked="true" data-win={win || undefined}>
+              <div
+                key={index}
+                className={`${styles.cell} ${styles.free}`}
+                data-marked="true"
+                data-win={win || undefined}
+                {...deal}
+              >
                 <BellIcon className={styles.bell} />
                 <span className={styles.freeLabel}>LIVRE</span>
                 <span className="visually-hidden">, marcado</span>
@@ -80,6 +104,7 @@ export function BingoGrid({ card, isMarked, onToggle, winningCells, label, varia
                 data-marked={marked || undefined}
                 data-win={win || undefined}
                 onClick={() => toggle(index)}
+                {...deal}
               >
                 {content}
               </button>
@@ -87,7 +112,13 @@ export function BingoGrid({ card, isMarked, onToggle, winningCells, label, varia
           }
 
           return (
-            <div key={index} className={styles.cell} data-marked={marked || undefined} data-win={win || undefined}>
+            <div
+              key={index}
+              className={styles.cell}
+              data-marked={marked || undefined}
+              data-win={win || undefined}
+              {...deal}
+            >
               {content}
               {marked && <span className="visually-hidden">, marcado</span>}
             </div>

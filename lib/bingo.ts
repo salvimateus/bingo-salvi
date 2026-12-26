@@ -8,7 +8,7 @@ export const BALL_MIN = 1;
 export const BALL_MAX = 75;
 export const FREE_INDEX = 12;
 export const CARD_SIZE = 25;
-const CARD_SALT = 'bingo-natal/v1/'; // frozen: changing it changes every card
+const CARD_SALT = 'bingo-natal/v2/'; // frozen: changing it changes every card
 
 export type Cell = number | null; // null = free center
 export interface Card {
@@ -54,10 +54,10 @@ export function generateCard(input: string): Card {
       const j = i + Math.floor(rng() * (15 - i));
       [numbers[i], numbers[j]] = [numbers[j], numbers[i]];
     }
-    const picked = numbers.slice(0, count).sort((a, b) => a - b);
+    // Never sort a column: sorted columns give different cards almost equal rows, so many players win together.
     const rows = col === 2 ? [0, 1, 3, 4] : [0, 1, 2, 3, 4];
     rows.forEach((row, k) => {
-      cells[row * 5 + col] = picked[k];
+      cells[row * 5 + col] = numbers[k];
     });
   }
   return { code: v.code, cells };

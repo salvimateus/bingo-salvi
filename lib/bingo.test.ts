@@ -32,31 +32,31 @@ describe('generateCard', () => {
     expect(generateCard('K7P2M')).toMatchInlineSnapshot(`
       {
         "cells": [
-          2,
-          17,
-          36,
-          46,
-          62,
-          3,
-          20,
-          37,
-          48,
-          63,
-          5,
-          26,
-          null,
+          11,
+          21,
+          42,
           49,
+          68,
+          3,
+          17,
+          45,
+          54,
+          72,
+          15,
+          19,
+          null,
+          57,
           67,
           8,
-          27,
-          40,
-          54,
-          71,
-          11,
-          29,
-          41,
+          18,
+          32,
           60,
           73,
+          7,
+          20,
+          34,
+          55,
+          66,
         ],
         "code": "K7P2M",
       }
@@ -79,6 +79,19 @@ describe('generateCard', () => {
         }
       }
     }
+  });
+
+  it('spreads the numbers over the cells, so different cards do not share rows', () => {
+    const nextUint32 = seededUint32(2025);
+    const cards = 3000;
+    const counts = Array.from({ length: CARD_SIZE }, () => new Map<number, number>());
+    for (let n = 0; n < cards; n++) {
+      generateCard(generateCode(nextUint32)).cells.forEach((value, cell) => {
+        if (value !== null) counts[cell].set(value, (counts[cell].get(value) ?? 0) + 1);
+      });
+    }
+    const highest = Math.max(...counts.flatMap((byNumber) => [...byNumber.values()]));
+    expect(highest).toBeLessThanOrEqual(cards * 0.1);
   });
 
   it('rejects an invalid code', () => {

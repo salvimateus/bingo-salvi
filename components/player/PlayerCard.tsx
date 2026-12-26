@@ -1,16 +1,18 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BingoGrid } from '@/components/bingo/BingoGrid';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { burstConfetti, type ConfettiOptions } from '@/components/ui/confetti';
-import { FX } from '@/components/ui/fx-tune';
+import { DEAL_MS, FX } from '@/components/ui/fx-tune';
 import { usePersistedStore } from '@/hooks/use-persisted-store';
+import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 import { checkWins, generateCard, markedFromSet, type WinResult } from '@/lib/bingo';
 import { vibrate } from '@/lib/haptics';
 import { clearMarks, markedSet, replaceCard, toggleMark, type PlayerState } from '@/lib/player-state';
 import { playerStore } from '@/lib/stores';
 import { CardCode } from './CardCode';
+import { FaceDownCard } from './FaceDownCard';
 import { GridSkeleton } from './GridSkeleton';
 import { PLAYER_MESSAGES as M } from './messages';
 import { WinBanner, type BannerStatus } from './WinBanner';
@@ -21,8 +23,16 @@ type Origin = Pick<ConfettiOptions, 'x' | 'y'>;
 
 const winsOf = (s: PlayerState): WinResult => checkWins(markedFromSet(markedSet(s)));
 
-function bannerStatus(wins: WinResult | null): BannerStatus {
-  if (!wins) return 'idle';
+/** A card that the player dealt by a tap in this view: only such a card plays the deal. */
+interface Deal {
+  code: string;
+  /** It replaced another card. */
+  swap: boolean;
+}
+
+function bannerStatus(state: PlayerState | null, wins: WinResult | null): BannerStatus {
+  if (!state) return 'idle';
+  if (!wins) return 'start';
   if (wins.full) return 'full';
   return wins.lines.length > 0 ? 'line' : 'hint';
 }
@@ -30,13 +40,25 @@ function bannerStatus(wins: WinResult | null): BannerStatus {
 export function PlayerCard() {
   const state = usePersistedStore(playerStore);
   const [dialog, setDialog] = useState<PendingDialog>(null);
+  const [deal, setDeal] = useState<Deal | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const codeRef = useRef<HTMLElement>(null);
+  const dealTimerRef = useRef<number | undefined>(undefined);
+  const reducedMotion = usePrefersReducedMotion();
 
-  const code = state?.code ?? null;
-  const card = useMemo(() => (code === null ? null : generateCard(code)), [code]);
+  const code = state?.code;
+  const card = useMemo(() => (code ? generateCard(code) : null), [code]);
   const marks = useMemo(() => (state ? markedSet(state) : null), [state]);
   const isMarked = useMemo(() => (marks ? markedFromSet(marks) : null), [marks]);
-  const wins = useMemo(() => (isMarked ? checkWins(isMarked) : null), [isMarked]);
+  const wins = useMemo(() => (card && isMarked ? checkWins(isMarked) : null), [card, isMarked]);
+  const dealtNow = deal !== null && deal.code === code;
+
+  useEffect(() => () => window.clearTimeout(dealTimerRef.current), []);
+
+  // The generate button leaves the page, so the focus goes to the code. A swap returns it to the dialog trigger.
+  useEffect(() => {
+    if (deal && !deal.swap) codeRef.current?.focus({ preventScroll: true });
+  }, [deal]);
   const winningCells = useMemo(
     (): ReadonlySet<number> => new Set(wins?.lines.flatMap((line) => line.cells) ?? []),
     [wins],
@@ -71,9 +93,25 @@ export function PlayerCard() {
     celebrate(winsOf(prev), winsOf(next), next.marks.length > prev.marks.length, origin);
   };
 
+  const dealCard = (swap: boolean) => {
+    playerStore.update(replaceCard);
+    const next = playerStore.getSnapshot()?.code;
+    if (!next) return;
+    setDeal({ code: next, swap });
+    vibrate(12);
+    window.clearTimeout(dealTimerRef.current);
+    dealTimerRef.current = window.setTimeout(
+      () => {
+        burstConfetti({ ...confettiOrigin(), count: FX.confetti.reveal });
+        vibrate([20, 40, 30]);
+      },
+      reducedMotion ? 0 : DEAL_MS,
+    );
+  };
+
   const confirmNewCard = () => {
     setDialog(null);
-    playerStore.update(replaceCard);
+    dealCard(true);
   };
 
   const confirmClearMarks = () => {
@@ -81,14 +119,18 @@ export function PlayerCard() {
     playerStore.update(clearMarks);
   };
 
-  const hydrated = state !== null;
   const hasMarks = (state?.marks.length ?? 0) > 0;
 
   return (
     <div className={styles.root}>
-      <CardCode code={code} />
+      <CardCode ref={codeRef} code={code} pop={dealtNow} />
 
-      <WinBanner status={bannerStatus(wins)} />
+      <WinBanner status={bannerStatus(state, wins)} />
+
+      {/* Always mounted, so the change is announced. The first deal is read by the focus on the code. */}
+      <p className="visually-hidden" role="status">
+        {deal?.swap && dealtNow ? M.dealt(deal.code) : ''}
+      </p>
 
       <div ref={gridRef}>
         {card && isMarked ? (
@@ -100,17 +142,19 @@ export function PlayerCard() {
             winningCells={winningCells}
             label={M.gridLabel}
             variant="player"
+            dealing={dealtNow}
           />
+        ) : state ? (
+          <FaceDownCard onDeal={() => dealCard(false)} />
         ) : (
           <GridSkeleton />
         )}
       </div>
 
-      <div className={styles.actions}>
+      <div className={styles.actions} data-empty={!card || undefined}>
         <button
           type="button"
           className={`btn btn-secondary ${styles.action}`}
-          disabled={!hydrated}
           onClick={() => setDialog('new-card')}
         >
           {M.newCard.button}
@@ -128,7 +172,7 @@ export function PlayerCard() {
         </button>
       </div>
 
-      {hydrated && playerStore.lastWriteFailed && (
+      {state && playerStore.lastWriteFailed && (
         <p className={styles.notice} role="status">
           {M.storageFailed}
         </p>

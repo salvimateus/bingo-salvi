@@ -100,6 +100,10 @@
     --on-head-b: var(--cream);
     --head-o: oklch(0.4 0.085 150);
     --on-head-o: var(--cream);
+    /* back of a card cell that is not dealt yet; never red, which reads as a mark */
+    --card-back:
+      repeating-linear-gradient(135deg, transparent 0 0.4rem, oklch(1 0 0 / 0.08) 0.4rem 0.8rem),
+      var(--head-o);
 
     --stage-bg: var(--night);
     --ring: var(--berry);
@@ -152,6 +156,9 @@
       --secondary: var(--leaf);
       --on-secondary: var(--night);
       --focus: var(--gold);
+      --card-back:
+        repeating-linear-gradient(135deg, transparent 0 0.4rem, color-mix(in oklch, var(--gold) 18%, transparent) 0.4rem 0.8rem),
+        var(--head-o);
       --snowflake: oklch(0.982 0.023 90.7 / 0.85);
       --drift: oklch(0.93 0.015 240);
       --drift-shade: oklch(0.74 0.035 240);

@@ -43,6 +43,10 @@ export const FX = {
     size: [7, 12],
     maxDpr: 1.5,
   },
+  deal: { columnMs: 80, rowMs: 50, flipMs: 460 },
   flight: { ms: 900 },
   shake: { px: 3, ms: 180 },
 } as const;
+
+/** Total time of the deal: the last cell starts after 4 columns and 4 rows. */
+export const DEAL_MS = 4 * FX.deal.columnMs + 4 * FX.deal.rowMs + FX.deal.flipMs;

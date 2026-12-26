@@ -3,7 +3,28 @@
     display: grid;
     justify-items: center;
     gap: 0;
+    border-radius: var(--radius-sm);
     text-align: center;
+  }
+
+  .empty {
+    color: var(--text-muted);
+  }
+
+  .pop {
+    animation: code-pop 400ms var(--ease-spring) backwards;
+  }
+
+  @keyframes code-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 
   .label {
@@ -53,7 +74,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .placeholder {
+    .placeholder,
+    .pop {
       animation: none;
     }
   }

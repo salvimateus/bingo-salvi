@@ -11,10 +11,25 @@
     gap: clamp(0.25rem, 1.6cqi, 0.5rem);
   }
 
-  .head,
-  .cell {
+  .wrap[data-variant="loading"] :is(.head, .cell) {
     background: color-mix(in oklch, var(--text) 9%, transparent);
     animation: skeleton-pulse 1.2s var(--ease-state) infinite alternate;
+  }
+
+  /* Zero specificity: the column classes of BingoGrid set the head colors. */
+  :where(.wrap[data-variant="face-down"] .head) {
+    display: grid;
+    place-items: center;
+    background: var(--col);
+    color: var(--on-col);
+    font-family: var(--font-ui), system-ui, sans-serif;
+    font-size: clamp(1.1rem, 7cqi, 1.6rem);
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  :where(.wrap[data-variant="face-down"] .cell) {
+    background: var(--card-back);
   }
 
   .head {
@@ -40,8 +55,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .head,
-    .cell {
+    .wrap[data-variant="loading"] :is(.head, .cell) {
       animation: none;
     }
   }
