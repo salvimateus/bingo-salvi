@@ -50,3 +50,5 @@ export const FX = {
 
 /** Total time of the deal: the last cell starts after 4 columns and 4 rows. */
 export const DEAL_MS = 4 * FX.deal.columnMs + 4 * FX.deal.rowMs + FX.deal.flipMs;
+/** With reduced motion there is no flip: this only absorbs a double tap on the generate button. */
+export const REDUCED_DEAL_MS = 300;

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BingoGrid } from '@/components/bingo/BingoGrid';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { burstConfetti, type ConfettiOptions } from '@/components/ui/confetti';
-import { DEAL_MS, FX } from '@/components/ui/fx-tune';
+import { DEAL_MS, FX, REDUCED_DEAL_MS } from '@/components/ui/fx-tune';
 import { usePersistedStore } from '@/hooks/use-persisted-store';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 import { checkWins, generateCard, markedFromSet, type WinResult } from '@/lib/bingo';
@@ -28,6 +28,8 @@ interface Deal {
   code: string;
   /** It replaced another card. */
   swap: boolean;
+  /** The flip is not over: the cells are still face down, so taps do not count. */
+  running: boolean;
 }
 
 function bannerStatus(state: PlayerState | null, wins: WinResult | null): BannerStatus {
@@ -52,13 +54,15 @@ export function PlayerCard() {
   const isMarked = useMemo(() => (marks ? markedFromSet(marks) : null), [marks]);
   const wins = useMemo(() => (card && isMarked ? checkWins(isMarked) : null), [card, isMarked]);
   const dealtNow = deal !== null && deal.code === code;
+  const dealing = dealtNow && deal.running;
+  const focusCode = deal && !deal.swap ? deal.code : null;
 
   useEffect(() => () => window.clearTimeout(dealTimerRef.current), []);
 
   // The generate button leaves the page, so the focus goes to the code. A swap returns it to the dialog trigger.
   useEffect(() => {
-    if (deal && !deal.swap) codeRef.current?.focus({ preventScroll: true });
-  }, [deal]);
+    if (focusCode) codeRef.current?.focus({ preventScroll: true });
+  }, [focusCode]);
   const winningCells = useMemo(
     (): ReadonlySet<number> => new Set(wins?.lines.flatMap((line) => line.cells) ?? []),
     [wins],
@@ -85,6 +89,8 @@ export function PlayerCard() {
   const handleToggle = (index: number) => {
     const prev = playerStore.getSnapshot();
     if (!prev) return;
+    // A double tap on the generate button lands on a cell. The code check frees a card from another tab.
+    if (deal?.running && deal.code === prev.code) return;
     const next = toggleMark(prev, index);
     if (next === prev) return;
     // Read the layout before the state write.
@@ -97,15 +103,16 @@ export function PlayerCard() {
     playerStore.update(replaceCard);
     const next = playerStore.getSnapshot()?.code;
     if (!next) return;
-    setDeal({ code: next, swap });
+    setDeal({ code: next, swap, running: true });
     vibrate(12);
     window.clearTimeout(dealTimerRef.current);
     dealTimerRef.current = window.setTimeout(
       () => {
+        setDeal((current) => current && { ...current, running: false });
         burstConfetti({ ...confettiOrigin(), count: FX.confetti.reveal });
         vibrate([20, 40, 30]);
       },
-      reducedMotion ? 0 : DEAL_MS,
+      reducedMotion ? REDUCED_DEAL_MS : DEAL_MS,
     );
   };
 
@@ -123,7 +130,7 @@ export function PlayerCard() {
 
   return (
     <div className={styles.root}>
-      <CardCode ref={codeRef} code={code} pop={dealtNow} />
+      <CardCode ref={codeRef} code={code} pop={dealing} />
 
       <WinBanner status={bannerStatus(state, wins)} />
 
@@ -142,7 +149,7 @@ export function PlayerCard() {
             winningCells={winningCells}
             label={M.gridLabel}
             variant="player"
-            dealing={dealtNow}
+            dealing={dealing}
           />
         ) : state ? (
           <FaceDownCard onDeal={() => dealCard(false)} />
