@@ -40,7 +40,8 @@
     "**/.vercel/**",
     "**/coverage/**",
     ".claude/**",
-    "**/out/**"
+    "**/out/**",
+    "**/*.tsbuildinfo"
   ],
   "retrieval": {
     "llmSplit": {
